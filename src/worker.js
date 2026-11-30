@@ -78,9 +78,10 @@ async function api(request, env, url) {
   if (path === "/api/groups" && method === "GET") return json(await myGroups(db, user, dayParam(url.searchParams.get("today"))));
   if (path === "/api/groups" && method === "POST") return json(await createGroup(db, user, body));
   if (path === "/api/groups/join" && method === "POST") return json(await joinGroup(db, user, body));
-  const m = path.match(/^\/api\/groups\/(\d+)(\/leave)?$/);
+  const m = path.match(/^\/api\/groups\/(\d+)(?:\/(leave|delete))?$/);
   if (m && method === "GET" && !m[2]) return json(await groupDetail(db, user, +m[1], url.searchParams));
-  if (m && method === "POST" && m[2]) { await leaveGroup(db, user.id, +m[1]); return json({ ok: true }); }
+  if (m && method === "POST" && m[2] === "leave") { await leaveGroup(db, user.id, +m[1]); return json({ ok: true }); }
+  if (m && method === "POST" && m[2] === "delete") { await deleteGroup(db, user.id, +m[1]); return json({ ok: true }); }
   throw new HttpError(404, "Not found.");
 }
 
@@ -353,6 +354,17 @@ async function groupDetail(db, user, id, q) {
   ).bind(id, day).all()).results;
   const names = Object.fromEntries(members.map((m) => [m.id, m.display_name]));
   return { ...base, day, today: rows.map((r) => ({ name: names[r.user_id], me: r.user_id === user.id, r: [r.r1, r.r2, r.r3], total: r.total })), waiting: members.length - rows.length };
+}
+
+// Only the person who started a group can delete it, and it goes for everyone.
+async function deleteGroup(db, uid, id) {
+  const g = await db.prepare("SELECT owner_id FROM groups WHERE id = ?").bind(id).first();
+  if (!g) return;
+  if (g.owner_id !== uid) throw new HttpError(403, "Only the person who started this group can delete it.");
+  await db.batch([
+    db.prepare("DELETE FROM group_members WHERE group_id = ?").bind(id),
+    db.prepare("DELETE FROM groups WHERE id = ?").bind(id)
+  ]);
 }
 
 async function leaveGroup(db, uid, id) {

@@ -182,6 +182,8 @@ a.btn.small{display:inline-block}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .btn.small.ghost{color:var(--rubric)}
 .btn.danger{background:var(--danger);color:#fff}
+.group-actions{display:flex;justify-content:center;gap:28px;flex-wrap:wrap}
+.linkbtn.danger-text{color:var(--danger)}
 .linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;padding:10px 0;align-self:center}
 /* menu */
 .menu{padding:4px 0;display:flex;flex-direction:column}
@@ -980,11 +982,21 @@ function showGroup(id){
     nav.appendChild(prev); nav.appendChild(lab); nav.appendChild(next);
     body.appendChild(nav); body.appendChild(tbl);
 
+    var acts=el("div","group-actions");
     var leave=el("button","linkbtn","Leave group"); leave.type="button";
-    confirmButton(leave,"Leave group","Tap again to leave "+g.name,function(){
+    confirmButton(leave,"Leave group","Tap again to leave",function(){
       api("POST","/api/groups/"+id+"/leave").then(function(){ location.hash="#groups"; }, function(e){ leave.textContent=e.message; });
     });
-    body.appendChild(leave);
+    acts.appendChild(leave);
+    if(g.owner){
+      var del=el("button","linkbtn danger-text","Delete group"); del.type="button";
+      confirmButton(del,"Delete group","Tap again to delete it for everyone",function(){
+        api("POST","/api/groups/"+id+"/delete").then(function(){ location.hash="#groups"; }, function(e){ del.textContent=e.message; });
+      });
+      acts.appendChild(del);
+    }
+    body.appendChild(acts);
+    if(g.owner) body.appendChild(note("Deleting removes the group and its leaderboard for all "+g.members+" member"+(g.members===1?"":"s")+". Everyone keeps their own scores.","center"));
   }
   function tone(v,max){ var p=v/max; return p>=0.8?"good":p>=0.5?"mid":"warn"; }
   function pname(n,lead){ var s=el("span","pn"); if(lead) s.appendChild(star(15,"Leader")); s.appendChild(document.createTextNode(n)); return s; }
