@@ -213,6 +213,13 @@ a.btn.small{display:inline-block}
 .signin h2{margin:0;font-size:22px}
 .signin p{margin:0;font-size:15px;line-height:1.5}
 /* missed days */
+.lockcard{background:#232e1d;color:#e4e8d6;border:1px solid #35402c;border-radius:16px;padding:20px 18px}
+.lockhead{display:flex;align-items:center;gap:10px;color:#e3b84a}
+.lockcard h2{margin:0;font-size:19px;color:#e4e8d6}
+.lockcard p{margin:0;font-size:15px;line-height:1.5;color:#d3d9c2}
+.lockbtn{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:12px;background:#e09a3e;color:#1a1206;font-size:16px;font-weight:700;text-decoration:none}
+.lockalt{text-align:center;font-size:14px}
+.lockalt a{color:#e3b84a;font-weight:600}
 .daylist{list-style:none;margin:0;padding:0;overflow:hidden}
 .daylist li{display:flex;align-items:center;gap:14px;min-height:64px;padding:0 16px;border-top:1px solid var(--paper)}
 .daylist li:first-child{border-top:0}
@@ -826,30 +833,68 @@ function showStats(){
 }
 
 /* ---------- missed days ---------- */
+// Signed-out players get the three most recent days they haven't finished; an account unlocks every day.
+var FREE_MISSED=3;
+function missedDone(d){ return !!history[d] || !!(practice[d] && practice[d].guesses.length>=3); }
+function freeMissedDays(){
+  var out=[];
+  for(var d=DAY-1; d>=0 && out.length<FREE_MISSED; d--) if(!missedDone(d)) out.push(d);
+  return out;
+}
+function canPlayMissed(d){ return ME || missedDone(d) || freeMissedDays().indexOf(d)>=0; }
+function missedRow(d){
+  var dt=dateOfDay(d), li=el("li");
+  li.appendChild(el("span","no","#"+(d+1)));
+  var mid=el("span","mid"); mid.appendChild(el("span","day",dt.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})));
+  var h=history[d], p=practice[d], status, right;
+  if(h){ status="Played"; right=el("span","sc",String(h.total)); }
+  else if(p && p.guesses.length>=3){ var tmp=G; G=missedGame(d); var tt=totalPts(); G=tmp; status="Practice"; right=el("span","sc",String(tt)); }
+  else if(p && p.guesses.length){ status="In progress"; right=link("#missed-"+d,"btn small","Continue"); }
+  else { status="Missed"; right=link("#missed-"+d,"btn small","Play"); }
+  mid.appendChild(el("span","st",status)); li.appendChild(mid); li.appendChild(right);
+  return li;
+}
 function showMissed(){
   var b=sheet("Missed Days",["#menu","Menu"]);
-  b.appendChild(note("Catch up on any day you missed. These games are just for fun: they don't count toward your stats or streak."));
   if(DAY<1){ b.appendChild(note("No missed days yet. Check back tomorrow.")); return; }
-  var month=null, ul=null;
-  for(var d=DAY-1; d>=0; d--){
-    var dt=dateOfDay(d), mk=dt.getFullYear()+"-"+dt.getMonth();
-    if(mk!==month){
-      month=mk;
-      var sec=el("section","stack tight"); sec.appendChild(el("h2","label",dt.toLocaleDateString(undefined,{month:"long",year:"numeric"})));
-      ul=el("ul","daylist card"); sec.appendChild(ul); b.appendChild(sec);
+  b.appendChild(loading());
+  whenMe(function(){
+    b.textContent="";
+    if(!ME){
+      var free=freeMissedDays();
+      b.appendChild(note(free.length ? "Here are "+(free.length===1?"a day":free.length===2?"two days":"three days")+" you haven't played yet. These games are just for fun: they don't count toward your stats or streak."
+        : "You're all caught up on recent days. These games are just for fun: they don't count toward your stats or streak."));
+      if(free.length){
+        var sec=el("section","stack tight"); sec.appendChild(el("h2","label","Ready to play"));
+        var ul=el("ul","daylist card"); free.forEach(function(d){ ul.appendChild(missedRow(d)); });
+        sec.appendChild(ul); b.appendChild(sec);
+      }
+      var c=el("section","lockcard stack tight");
+      var h=el("div","lockhead"); h.appendChild(lockIcon()); h.appendChild(el("h2",null,"Play every past day")); c.appendChild(h);
+      c.appendChild(el("p",null,"Create a free account to play any day since Traverse began. Your stats and streak come with you."));
+      c.appendChild(link("#account","lockbtn","Create an account"));
+      var lp=el("p","lockalt","Already have one? "); lp.appendChild(link("#account",null,"Log in")); c.appendChild(lp);
+      b.appendChild(c);
+      return;
     }
-    var li=el("li");
-    li.appendChild(el("span","no","#"+(d+1)));
-    var mid=el("span","mid"); mid.appendChild(el("span","day",dt.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})));
-    var h=history[d], p=practice[d], status, right;
-    if(h){ status="Played"; right=el("span","sc",String(h.total)); }
-    else if(p && p.guesses.length>=3){ var tmp=G; G=missedGame(d); var tt=totalPts(); G=tmp; status="Practice"; right=el("span","sc",String(tt)); }
-    else if(p && p.guesses.length){ status="In progress"; right=link("#missed-"+d,"btn small","Continue"); }
-    else { status="Missed"; right=link("#missed-"+d,"btn small","Play"); }
-    mid.appendChild(el("span","st",status)); li.appendChild(mid); li.appendChild(right);
-    ul.appendChild(li);
-  }
-  b.appendChild(note("Traverse began on Tuesday, November 24.","center"));
+    b.appendChild(note("Catch up on any day you missed. These games are just for fun: they don't count toward your stats or streak."));
+    var month=null, ul2=null;
+    for(var d=DAY-1; d>=0; d--){
+      var dt=dateOfDay(d), mk=dt.getFullYear()+"-"+dt.getMonth();
+      if(mk!==month){
+        month=mk;
+        var sec2=el("section","stack tight"); sec2.appendChild(el("h2","label",dt.toLocaleDateString(undefined,{month:"long",year:"numeric"})));
+        ul2=el("ul","daylist card"); sec2.appendChild(ul2); b.appendChild(sec2);
+      }
+      ul2.appendChild(missedRow(d));
+    }
+    b.appendChild(note("Traverse began on Tuesday, November 24.","center"));
+  });
+}
+function lockIcon(){
+  var s=el("span","ico"); s.setAttribute("aria-hidden","true");
+  s.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
+  return s;
 }
 
 /* ---------- groups ---------- */
@@ -1105,7 +1150,11 @@ function route(){
   var game=h==="" || /^missed-\d+$/.test(h);
   $("gameview").hidden=!game; $("screen").hidden=game;
   if(game){
-    if((m=h.match(/^missed-(\d+)$/)) && +m[1]<DAY) startGame(missedGame(+m[1]));
+    if((m=h.match(/^missed-(\d+)$/)) && +m[1]<DAY){
+      var md=+m[1];
+      startGame(missedGame(md));
+      whenMe(function(){ if(!canPlayMissed(md) && location.hash==="#missed-"+md) location.hash="#missed"; });
+    }
     else if(!G || G.mode!=="daily") startGame(dailyGame());
     else gameHeader();
   }
