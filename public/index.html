@@ -185,6 +185,7 @@ dialog ul{padding-left:18px;margin:8px 0 16px}
     <li><strong>Verse</strong> exact: 100%. Close verses earn up to 98%</li>
   </ul>
   <p>Verse 1 is worth 200, verse 2 is worth 300, verse 3 is worth 500. Everyone gets the same verses each day.</p>
+  <p>The week builds like a crossword: Monday is the gentlest, the weekend is the toughest.</p>
   <button class="btn wide" id="helpClose">Got it</button>
 </dialog>
 
@@ -298,7 +299,16 @@ var DAYNO=DAY+1, DATEKEY=now.getFullYear()+"-"+(now.getMonth()+1)+"-"+now.getDat
 var DATELABEL=now.toLocaleDateString(undefined,{month:"short",day:"numeric"});
 // Round one switched to a tighter pool of the most famous verses on Nov 27, 2026 (day 3).
 var EASY = (DAY>=3 && D.pools[3]) ? D.pools[3] : D.pools[0];
-var PICKS=[0,1,2].map(function(i){return pick(i===0 ? EASY : D.pools[i], i, Math.abs(DAY));});
+// From Dec 1, 2026 (day 7), rounds 2 and 3 follow the week: Monday is gentlest,
+// Tue/Wed a bit harder, Thu/Fri harder again, Sat/Sun the toughest.
+// Pools: 4-7 are round 2 levels 1-4, 8-11 are round 3 levels 1-4.
+var LEVEL=[4,1,2,2,3,3,4][now.getDay()];
+var WEEKLY = DAY>=7 && D.pools.length>=12;
+var PICKS=[0,1,2].map(function(i){
+  if(i===0) return pick(EASY, 0, Math.abs(DAY));
+  if(WEEKLY) return pick(D.pools[(i===1?3:7)+LEVEL], 10*i+LEVEL, DAY);
+  return pick(D.pools[i], i, Math.abs(DAY));
+});
 
 /* ---------- saved state (this device only) ---------- */
 var mem={};
