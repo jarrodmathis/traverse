@@ -1,10 +1,26 @@
 {
   "name": "traverse",
+  "main": "src/worker.js",
   "compatibility_date": "2026-11-01",
   "build": { "command": "node build.mjs" },
-  "assets": { "directory": "./public" },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "vars": { "GOOGLE_CLIENT_ID": "382889257845-hlairhdh8tkmkgresketelj5b2cq95sk.apps.googleusercontent.com" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "traverse", "database_id": "3def7b3e-dbe4-4d02-aa3a-7150d162d3ae", "migrations_dir": "migrations" }
+  ],
   "routes": [
     { "pattern": "playtraverse.com", "custom_domain": true },
     { "pattern": "www.playtraverse.com", "custom_domain": true }
-  ]
+  ],
+  "env": {
+    // The test version at beta.playtraverse.com, with its own database.
+    "beta": {
+      "name": "traverse-beta",
+      "vars": { "GOOGLE_CLIENT_ID": "382889257845-hlairhdh8tkmkgresketelj5b2cq95sk.apps.googleusercontent.com" },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "traverse-beta", "database_id": "6988b264-c3c9-439b-a750-aa543078a62d", "migrations_dir": "migrations" }
+      ],
+      "routes": [{ "pattern": "beta.playtraverse.com", "custom_domain": true }]
+    }
+  }
 }

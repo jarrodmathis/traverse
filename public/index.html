@@ -10,10 +10,11 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Traverse">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Grenze+Gotisch:wght@700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:"Figtree";src:url("/fonts/figtree.woff2") format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:"Literata";src:url("/fonts/literata.woff2") format("woff2");font-weight:400 500;font-display:swap}
+@font-face{font-family:"Grenze Gotisch";src:url("/fonts/grenze-gotisch.woff2") format("woff2");font-weight:100 900;font-display:swap}
+
 /* Layout idea: one phone-width column. The verse is the hero; under it runs the
    "canon strip", a 66-bar skyline of the Bible that shows where you guessed and
    where the verse really lives. Ink navy on cool paper, with a rubric red accent
@@ -22,6 +23,7 @@
   --paper:#e4e8d6; --card:#fafbf3; --ink:#232e1d; --muted:#5d6a52; --line:#c9d0b4;
   --rubric:#a86412; --on-rubric:#fafbf3;
   --hit:#3f7d4a; --near:#d2a12a; --miss:#a9b094;
+  --mid:#8a6a10; --me:#f3ead6; --danger:#8f2a1d;
   --display:"Grenze Gotisch", "Iowan Old Style", Georgia, serif;
   --verse:"Literata", "Iowan Old Style", Georgia, serif;
   --ui:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -32,6 +34,7 @@
     --paper:#141a12; --card:#1e2619; --ink:#e9eddc; --muted:#9aa68b; --line:#35402c;
     --rubric:#e09a3e; --on-rubric:#1a1206;
     --hit:#5fb974; --near:#e3b84a; --miss:#4b5640;
+    --mid:#e3b84a; --me:#2b331f; --danger:#b8442f;
     color-scheme:dark;
   }
 }
@@ -39,6 +42,7 @@
   --paper:#141a12; --card:#1e2619; --ink:#e9eddc; --muted:#9aa68b; --line:#35402c;
   --rubric:#e09a3e; --on-rubric:#1a1206;
   --hit:#5fb974; --near:#e3b84a; --miss:#4b5640;
+    --mid:#e3b84a; --me:#2b331f; --danger:#b8442f;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -141,6 +145,7 @@ input[type=text]:focus{outline:none;border-color:var(--ink)}
 .stats b{display:block;font-family:var(--display);font-weight:400;font-size:22px;font-variant-numeric:tabular-nums}
 .stats span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .next{text-align:center;color:var(--muted);font-size:14px}
+.foot a{color:var(--rubric)}
 .foot{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
 
 dialog{border:0;border-radius:18px;padding:22px 20px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
@@ -151,10 +156,118 @@ dialog ul{padding-left:18px;margin:8px 0 16px}
 @keyframes rise{from{transform:translateY(8px);opacity:.3}to{transform:none;opacity:1}}
 .stage>*{animation:rise .35s ease both}
 @media (prefers-reduced-motion: reduce){.stage>*{animation:none}.bar{transition:none}}
+
+/* menu button */
+.menu-btn{width:44px;height:44px;border:0;background:transparent;color:var(--ink);display:flex;align-items:center;justify-content:center;border-radius:12px;text-decoration:none}
+.practice{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--muted)}
+.practice[hidden]{display:none}
+.practice .back{font-weight:600;color:var(--rubric)}
+/* sheets */
+#screen[hidden],#gameview[hidden]{display:none}
+.sheet-head{display:grid;grid-template-columns:84px 1fr 84px;align-items:center;gap:6px;min-height:48px}
+.sheet-head h1{margin:0;text-align:center;font-size:18px;font-weight:700;line-height:1.2;text-wrap:balance}
+.sheet-head .back{justify-self:start;font-size:15px;font-weight:600;color:var(--rubric);text-decoration:none;padding:10px 0}
+.sheet-head .done{justify-self:end;padding:10px 16px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--rubric);font-weight:700;font-size:15px;text-decoration:none}
+.sheet-body{padding-bottom:12px}
+.stack.tight{gap:10px}.tight0{gap:2px}
+.note{margin:0;font-size:14px;color:var(--muted);line-height:1.45}
+.note.center{text-align:center}.note.err{color:var(--rubric)}.note.err:empty{display:none}
+.label{margin:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.label.pad{padding:14px 18px 4px}
+.sec{margin:6px 0 0;font-size:20px;font-weight:700}
+.row-between{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.btn.small{padding:9px 16px;font-size:15px;border-radius:10px;text-decoration:none;display:inline-block}
+a.btn{text-align:center;text-decoration:none;display:block}
+a.btn.small{display:inline-block}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.small.ghost{color:var(--rubric)}
+.btn.danger{background:var(--danger);color:#fff}
+.linkbtn{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;padding:10px 0;align-self:center}
+/* menu */
+.menu{padding:4px 0;display:flex;flex-direction:column}
+.menu-row{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 18px;color:var(--ink);text-decoration:none;font-size:17px;font-weight:600;border:0;border-bottom:1px solid var(--paper);background:transparent;width:100%;text-align:left;font-family:inherit}
+.menu-row:last-child{border-bottom:0}
+.menu-row .ico{display:flex;width:28px;justify-content:center}
+.menu-row label{flex:1;font-size:17px}
+.menu-row.off{color:var(--muted)}
+.menu-row .end{margin-left:auto;color:var(--muted)}
+.list .menu-row{border-bottom:0}
+.t-ico{width:28px;height:28px;border-radius:7px;background:var(--paper);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:20px;line-height:1}
+.soon{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.06em;padding:4px 8px;border-radius:6px;background:var(--paper);color:var(--muted)}
+.switch{margin-left:auto;width:52px;height:32px;border-radius:999px;border:0;padding:3px;background:var(--line);display:flex;justify-content:flex-start;cursor:pointer}
+.switch span{width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch[aria-checked="true"]{background:var(--hit);justify-content:flex-end}
+/* stats */
+.insight{padding:16px;display:flex;flex-direction:column;gap:8px;border-radius:16px}
+.insight h3{margin:0;font-size:17px}
+.insight p{margin:0;font-size:15px;line-height:1.45}
+.pct{font-size:14px;font-weight:700}.pct.good{color:var(--hit)}.pct.warn{color:var(--rubric)}
+.genres h2{margin:0;font-size:15px}
+.genre{display:grid;grid-template-columns:100px 1fr 42px;align-items:center;gap:10px;font-size:14px}
+.genre .track{height:10px;border-radius:5px;background:var(--paper);overflow:hidden}
+.genre .fill{display:block;height:100%;border-radius:5px;width:0}
+.fill.good{background:var(--hit)}.fill.mid{background:var(--near)}.fill.warn{background:var(--rubric)}
+.genre .num{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.signin h2{margin:0;font-size:22px}
+.signin p{margin:0;font-size:15px;line-height:1.5}
+/* missed days */
+.daylist{list-style:none;margin:0;padding:0;overflow:hidden}
+.daylist li{display:flex;align-items:center;gap:14px;min-height:64px;padding:0 16px;border-top:1px solid var(--paper)}
+.daylist li:first-child{border-top:0}
+.daylist .no{width:36px;font-family:var(--display);font-size:22px;color:var(--muted)}
+.daylist .mid{flex:1;display:flex;flex-direction:column}
+.daylist .day{font-size:16px;font-weight:600}
+.daylist .st{font-size:13px;color:var(--muted)}
+.daylist .sc{font-family:var(--display);font-size:22px}
+/* groups */
+.bigbtn{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-size:17px;font-weight:700;cursor:pointer;width:100%}
+.bigbtn.primary{background:var(--rubric);color:var(--on-rubric);border-color:var(--rubric)}
+.bigbtn .count{margin-left:auto;font-size:15px;font-weight:600;opacity:.8}
+.group-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.group-card .gname{font-size:18px;font-weight:700}
+.members{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)}
+.rankcol{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+.rank{font-size:15px;font-weight:700}.rank.lead{color:var(--hit)}
+.rankcol .pts{font-size:13px;color:var(--muted)}
+.star svg{fill:var(--near);stroke:var(--rubric);stroke-width:1.2;stroke-linejoin:round;display:block}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;background:var(--ink);color:var(--paper)}
+.banner .by{display:flex;align-items:center;gap:6px;font-size:14px}
+.banner .bsub{font-size:14px;opacity:.8}
+.invite{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:15px;font-weight:700;cursor:pointer;flex:none}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.tabs button{min-height:44px;border:0;background:transparent;font:inherit;font-size:16px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--rubric)}
+.daynav{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700}
+.daynav button{width:44px;height:36px;border:0;background:transparent;color:var(--rubric);font:inherit;font-size:24px;font-weight:700;cursor:pointer}
+.daynav button:disabled{color:var(--line);cursor:default}
+.tbl{padding:0;overflow:hidden;font-variant-numeric:tabular-nums;border-radius:16px}
+.tr{display:grid;gap:4px;align-items:center;min-height:44px;padding:0 14px;border-top:1px solid var(--paper);font-size:15px;text-align:right}
+.t5 .tr{grid-template-columns:minmax(0,1fr) 40px 40px 40px 50px}
+.t4 .tr{grid-template-columns:minmax(0,1fr) 46px 46px 62px}
+.tr>:first-child{text-align:left}
+.tr.th{border-top:0;min-height:36px;font-size:12px;font-weight:700;color:var(--muted)}
+.tr.th span:last-child{color:var(--rubric)}
+.tr.me{background:var(--me)}
+.tr .pn{text-align:left;font-weight:600;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tr .pn:first-child{min-width:0}
+.rc{font-weight:600}.rc.good{color:var(--hit)}.rc.mid{color:var(--mid)}.rc.warn{color:var(--rubric)}
+.foot-row{margin:0;padding:12px 14px;border-top:1px solid var(--paper);font-size:13px;color:var(--muted);text-align:left}
+/* account */
+.t-big{width:52px;height:52px;border-radius:14px;background:var(--paper);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:34px;line-height:1}
+.perks{margin:0;padding-left:20px;font-size:15px;line-height:1.6}
+.gbtn{min-height:44px;display:flex;justify-content:center}
+.who{display:flex;align-items:center;gap:14px}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--hit);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex:none}
+.who .nm{font-size:18px;font-weight:700}
+.sub{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.namerow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--paper)}
+.namerow form{flex:1}
+.nm2{font-size:16px;font-weight:600}
+.list{padding:0 0 6px}
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" id="gameview">
   <header class="top">
     <div>
       <h1 class="mark">Tra<b>verse</b></h1>
@@ -162,18 +275,19 @@ dialog ul{padding-left:18px;margin:8px 0 16px}
     </div>
     <div class="top-right">
       <div class="total"><div class="n" id="total">0</div><div class="l">of 1,000</div></div>
-      <button class="help" id="helpBtn" aria-label="How to play">?</button>
-      <button class="help" id="themeBtn" aria-label="Switch to dark mode">☾</button>
+      <a class="menu-btn" href="#menu" aria-label="Open menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></a>
       
     </div>
   </header>
 
+  <div class="practice" id="practice" hidden></div>
   <nav class="route" id="route" aria-label="Today's three verses"></nav>
 
   <main class="stage stack" id="stage"></main>
 
   <p class="foot">Verse text: Berean Standard Bible, public domain.</p>
 </div>
+<div class="app" id="screen" hidden></div>
 
 <dialog id="help">
   <h2>How to play</h2>
@@ -293,40 +407,165 @@ function pick(pool, poolId, day){
   for(var j=n-1;j>0;j--){var k=Math.floor(r()*(j+1)); var tmp=idx[j]; idx[j]=idx[k]; idx[k]=tmp;}
   var x=pool[idx[pos]]; return {b:x[0], c:x[1], v:x[2], text:x[3]};
 }
-var now=new Date(), DAY=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2026,10,24))/864e5);
-var DAYNO=DAY+1, DATEKEY=now.getFullYear()+"-"+(now.getMonth()+1)+"-"+now.getDate();
-var DATELABEL=now.toLocaleDateString(undefined,{month:"short",day:"numeric"});
-// Round one switched to a tighter pool of the most famous verses on Nov 27, 2026 (day 3).
-var EASY = (DAY>=3 && D.pools[3]) ? D.pools[3] : D.pools[0];
+function dateOfDay(d){ return new Date(2026,10,24+d); }
+// Round one uses the tighter pool of famous verses from Nov 27, 2026 (day 3).
 // From Dec 1, 2026 (day 7), rounds 2 and 3 follow the week: Monday is gentlest,
 // Tue/Wed a bit harder, Thu/Fri harder again, Sat/Sun the toughest.
 // Pools: 4-7 are round 2 levels 1-4, 8-11 are round 3 levels 1-4.
-var LEVEL=[4,1,2,2,3,3,4][now.getDay()];
-var WEEKLY = DAY>=7 && D.pools.length>=12;
-var PICKS=[0,1,2].map(function(i){
-  if(i===0) return pick(EASY, 0, Math.abs(DAY));
-  if(WEEKLY) return pick(D.pools[(i===1?3:7)+LEVEL], 10*i+LEVEL, DAY);
-  return pick(D.pools[i], i, Math.abs(DAY));
-});
+function picksFor(day){
+  var easy=(day>=3 && D.pools[3]) ? D.pools[3] : D.pools[0];
+  var level=[4,1,2,2,3,3,4][dateOfDay(day).getDay()];
+  var weekly=day>=7 && D.pools.length>=12;
+  return [0,1,2].map(function(i){
+    if(i===0) return pick(easy, 0, Math.abs(day));
+    if(weekly) return pick(D.pools[(i===1?3:7)+level], 10*i+level, day);
+    return pick(D.pools[i], i, Math.abs(day));
+  });
+}
+var now=new Date(), DAY=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-Date.UTC(2026,10,24))/864e5);
+var DATEKEY=now.getFullYear()+"-"+(now.getMonth()+1)+"-"+now.getDate();
+function longDate(d){ return dateOfDay(d).toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}); }
+function shortDate(d){ return dateOfDay(d).toLocaleDateString(undefined,{month:"short",day:"numeric"}); }
 
-/* ---------- saved state (this device only) ---------- */
+/* ---------- saved state ---------- */
 var mem={};
 function load(k){try{var s=localStorage.getItem(k); return s?JSON.parse(s):mem[k];}catch(e){return mem[k];}}
 function save(k,v){mem[k]=v; try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
-var saved=load("traverse:day"), guesses=(saved && saved.key===DATEKEY) ? saved.guesses : [];
 var stats=load("traverse:stats")||{played:0,streak:0,best:0,sum:0,last:null};
+var history=load("traverse:history")||{};
+var practice=load("traverse:missed")||{};
 var spoil=false;
 
-function results(){return guesses.map(function(g,i){var j=judge(g,PICKS[i]); j.pts=points(i,j.acc); return j;});}
+// G is the game on screen: today's game, or a missed day played for practice.
+var G=null;
+function dailyGame(){
+  var saved=load("traverse:day");
+  return {day:DAY, mode:"daily", picks:picksFor(DAY), guesses:(saved && saved.key===DATEKEY) ? saved.guesses : []};
+}
+function missedGame(d){
+  var p=practice[d];
+  return {day:d, mode:"missed", picks:picksFor(d), guesses:p ? p.guesses : []};
+}
+function results(){return G.guesses.map(function(g,i){var j=judge(g,G.picks[i]); j.pts=points(i,j.acc); return j;});}
 function totalPts(){return results().reduce(function(s,r){return s+r.pts;},0);}
+function saveGame(){
+  if(G.mode==="daily") save("traverse:day",{key:DATEKEY,guesses:G.guesses});
+  else { practice[G.day]={guesses:G.guesses}; save("traverse:missed",practice); }
+}
+function recordFinished(){
+  if(G.mode!=="daily") return;
+  if(stats.last!==DAY){
+    var t=totalPts();
+    stats.streak = stats.last===DAY-1 ? stats.streak+1 : 1;
+    stats.played++; stats.sum+=t; stats.best=Math.max(stats.best,t); stats.last=DAY;
+    save("traverse:stats",stats);
+  }
+  if(!history[DAY]){
+    var rs=results();
+    history[DAY]={r:rs.map(function(r){return r.pts;}), total:totalPts(),
+      answers:G.picks.map(function(a){return [a.b,a.c,a.v];}), guesses:G.guesses};
+    save("traverse:history",history);
+  }
+  uploadHistory();
+}
+function historyList(){
+  return Object.keys(history).map(function(d){var h=history[d]; return {day:+d, r:h.r, total:h.total, answers:h.answers, guesses:h.guesses};});
+}
 
-/* ---------- drawing ---------- */
+/* ---------- server ---------- */
+var ME=null, meLoaded=false, meWaiters=[];
+function api(method, path, body){
+  var opts={method:method, credentials:"same-origin", headers:{}};
+  if(method!=="GET"){ opts.headers["content-type"]="application/json"; opts.headers["x-traverse"]="1"; opts.body=JSON.stringify(body||{}); }
+  return fetch(path, opts).then(function(r){
+    return r.json().catch(function(){return {};}).then(function(j){
+      if(!r.ok){ var e=new Error(j.error||"Couldn't reach Traverse. Check your connection and try again."); e.status=r.status; throw e; }
+      return j;
+    });
+  }, function(){ throw new Error("Couldn't reach Traverse. Check your connection and try again."); });
+}
+function whenMe(fn){ if(meLoaded) fn(); else meWaiters.push(fn); }
+function loadMe(){
+  api("GET","/api/me").then(function(j){ ME=j.user; }, function(){ ME=null; }).then(function(){
+    meLoaded=true; var w=meWaiters; meWaiters=[]; w.forEach(function(f){f();});
+    uploadHistory();
+  });
+}
+function uploadHistory(){
+  if(!ME) return;
+  historyList().filter(function(h){return !history[h.day].up;}).forEach(function(h){
+    api("POST","/api/results",h).then(function(){ history[h.day].up=true; save("traverse:history",history); }, function(){});
+  });
+}
+
+/* ---------- small builders ---------- */
+function icon(name, size){
+  var P={
+    stats:'<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',
+    bible:'<path d="M2 5.5c3-1.3 6.5-1.3 10 1 3.5-2.3 7-2.3 10-1v13c-3-1.3-6.5-1.3-10 1-3.5-2.3-7-2.3-10-1z"/><path d="M12 6.5v13"/>',
+    cal:'<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h.01M12 13.5h.01M16.5 13.5h.01M7.5 17h.01M12 17h.01"/>',
+    people:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.1c2.6.3 4.5 2.5 4.5 5.4"/>',
+    moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>',
+    help:'<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.3-2.7 4"/><path d="M12 17.6h.01"/>',
+    plus:'<circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/>',
+    share:'<path d="M12 15V3M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+    shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',
+    chev:'<path d="M9 6l6 6-6 6"/>'
+  };
+  var s=size||26, span=el("span","ico"); span.setAttribute("aria-hidden","true");
+  span.innerHTML='<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+P[name]+'</svg>';
+  return span;
+}
+function star(size, label){
+  var span=el("span","star");
+  span.innerHTML='<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" '+(label?'role="img" aria-label="'+label+'"':'aria-hidden="true"')+'><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>';
+  return span;
+}
+function link(href, cls, text){ var a=el("a",cls,text); a.href=href; return a; }
+function sheet(title, back){
+  var sc=$("screen"); sc.textContent="";
+  var h=el("header","sheet-head");
+  if(back) h.appendChild(link(back[0],"back","‹ "+back[1])); else h.appendChild(el("span"));
+  h.appendChild(el("h1",null,title));
+  h.appendChild(link("#","done","Done"));
+  sc.appendChild(h);
+  var body=el("div","sheet-body stack"); sc.appendChild(body);
+  return body;
+}
+function note(text, cls){ return el("p","note"+(cls?" "+cls:""), text); }
+function loading(){ return note("Loading…"); }
+function card(cls){ return el("section","card"+(cls?" "+cls:"")); }
+function signInCard(heading, lines){
+  var c=card("stack signin");
+  c.appendChild(el("h2",null,heading));
+  if(lines) c.appendChild(el("p",null,lines));
+  c.appendChild(link("#account","btn wide","Sign in"));
+  return c;
+}
+function statTiles(s){
+  var sg=el("div","stats");
+  [[s.played,"Played"],[s.streak,"Streak"],[s.best,"Best"],[s.average,"Average"]].forEach(function(x){
+    var d=el("div"); d.appendChild(el("b",null,(x[0]||0).toLocaleString())); d.appendChild(el("span",null,x[1])); sg.appendChild(d);
+  });
+  return sg;
+}
+function localStats(){ return {played:stats.played, streak:(stats.last===DAY||stats.last===DAY-1)?stats.streak:0, best:stats.best, average:stats.played?Math.round(stats.sum/stats.played):0}; }
+function confirmButton(btn, label, confirmLabel, action){
+  var armed=false;
+  btn.addEventListener("click",function(){
+    if(!armed){ armed=true; btn.textContent=confirmLabel; setTimeout(function(){ armed=false; btn.textContent=label; },5000); return; }
+    action();
+  });
+}
+
+/* ---------- game drawing ---------- */
 function drawRoute(showing){
   var nav=$("route"); nav.textContent=""; var rs=results();
   for(var i=0;i<3;i++){
-    var s=el("div","stop"+(i<guesses.length?" done":"")+(i===showing?" now":""));
+    var s=el("div","stop"+(i<G.guesses.length?" done":"")+(i===showing?" now":""));
     s.appendChild(el("div","dot",String(i+1)));
-    s.appendChild(el("div","pts", i<guesses.length ? rs[i].pts+" / "+WEIGHTS[i]*100 : LEVELS[i]+" · "+WEIGHTS[i]*100));
+    s.appendChild(el("div","pts", i<G.guesses.length ? rs[i].pts+" / "+WEIGHTS[i]*100 : LEVELS[i]+" · "+WEIGHTS[i]*100));
     nav.appendChild(s);
   }
   $("total").textContent=totalPts().toLocaleString();
@@ -345,9 +584,19 @@ function canon(g, a){
   wrap.appendChild(lab); wrap.bars=bars; return wrap;
 }
 function verseCard(i){
-  var card=el("section","card");
+  var c=el("section","card");
   var k=el("p","kicker"); k.appendChild(el("span",null,"Verse "+(i+1)+" of 3"));
-  card.appendChild(k); card.appendChild(el("p","verse",PICKS[i].text)); return card;
+  c.appendChild(k); c.appendChild(el("p","verse",G.picks[i].text)); return c;
+}
+function gameHeader(){
+  $("dayline").textContent="#"+(G.day+1)+" · "+longDate(G.day);
+  var pr=$("practice"); pr.textContent="";
+  pr.hidden = G.mode!=="missed";
+  if(G.mode==="missed"){
+    pr.appendChild(el("span",null,"Practice round. This day doesn't count toward your stats."));
+    pr.appendChild(link("#missed","back","Back to missed days"));
+  }
+  $("total").parentNode.hidden=false; $("route").hidden=false;
 }
 
 function showGuess(i){
@@ -390,8 +639,8 @@ function showGuess(i){
   inp.addEventListener("input",refresh);
   form.addEventListener("submit",function(e){e.preventDefault(); if(cur) lock({b:cur.b,c:cur.c,v:cur.v});});
   function lock(g){
-    guesses[i]=g; save("traverse:day",{key:DATEKEY,guesses:guesses});
-    if(guesses.length===3) finishStats();
+    G.guesses[i]=g; saveGame();
+    if(G.guesses.length===3) recordFinished();
     showReveal(i);
   }
 }
@@ -399,72 +648,72 @@ function showGuess(i){
 function showReveal(i){
   drawRoute(i);
   var st=$("stage"); st.textContent=""; $("route").hidden=false;
-  var a=PICKS[i], g=guesses[i], j=judge(g,a), pts=points(i,j.acc);
-  var card=el("section","card stack");
+  var a=G.picks[i], g=G.guesses[i], j=judge(g,a), pts=points(i,j.acc);
+  var c=el("section","card stack");
   var head=el("div");
   var k=el("p","kicker"); k.appendChild(el("span",null,"Verse "+(i+1)+" of 3"));
   head.appendChild(k);
   head.appendChild(el("h2","answer",refText(a)));
   head.appendChild(el("p","guessed", g ? "You guessed "+refText(g) : "You skipped this one"));
-  card.appendChild(head);
-  var q=el("p","verse",a.text); q.style.fontSize="17px"; card.appendChild(q);
+  c.appendChild(head);
+  var q=el("p","verse",a.text); q.style.fontSize="17px"; c.appendChild(q);
   var ul=el("ul","ladder");
   ["Testament","Book","Chapter","Verse"].forEach(function(name,ix){
     var li=el("li"); li.appendChild(el("span","pip "+j.tiers[ix])); li.appendChild(el("span","what",name));
     li.appendChild(el("span","how", j.how[ix] || "—")); ul.appendChild(li);
   });
-  card.appendChild(ul);
+  c.appendChild(ul);
   var p=el("div","points"); p.appendChild(el("span","big","+"+pts));
   p.appendChild(el("span","of",j.acc+"% of "+WEIGHTS[i]*100));
-  card.appendChild(p);
-  st.appendChild(card);
+  c.appendChild(p);
+  st.appendChild(c);
   st.appendChild(canon(g?g.b:-1, a.b));
   var lg=el("div","legend");
   function key2(color,text){var s=el("span"); var sw=el("i"); sw.style.background=color; s.appendChild(sw); s.appendChild(document.createTextNode(text)); return s;}
   if(g && g.b===a.b) lg.appendChild(key2("var(--hit)","Right book: "+BOOKS[a.b].name));
   else { lg.appendChild(key2("var(--rubric)","Answer: "+BOOKS[a.b].name)); if(g) lg.appendChild(key2("var(--ink)","Your guess: "+BOOKS[g.b].name)); }
   st.appendChild(lg);
-  var nx=el("button","btn wide", i<2 ? "Next verse" : "See today's results");
+  var nx=el("button","btn wide", i<2 ? "Next verse" : (G.mode==="daily" ? "See today's results" : "See your score"));
   nx.addEventListener("click",function(){ i<2 ? showGuess(i+1) : showFinal(); window.scrollTo(0,0); });
   st.appendChild(nx);
 }
 
-function finishStats(){
-  if(stats.last===DAY) return;
-  var t=totalPts();
-  stats.streak = stats.last===DAY-1 ? stats.streak+1 : 1;
-  stats.played++; stats.sum+=t; stats.best=Math.max(stats.best,t); stats.last=DAY;
-  save("traverse:stats",stats);
-}
 var SQ={hit:"🟩",near:"🟨",miss:"⬛",none:"⬜"};
 function shareText(){
-  var rs=results(), lines=["playtraverse.com", now.toLocaleDateString(undefined,{month:"long",day:"numeric"})];
+  var rs=results(), lines=["playtraverse.com", dateOfDay(G.day).toLocaleDateString(undefined,{month:"long",day:"numeric"})];
   rs.forEach(function(r,i){
     var l=r.tiers.map(function(t){return SQ[t];}).join("")+" "+r.pts+" · "+r.note;
-    if(spoil) l+=" (guessed "+refText(guesses[i])+")";
+    if(spoil) l+=" (guessed "+refText(G.guesses[i])+")";
     lines.push(l);
   });
   lines.push("Final score: "+totalPts());
   return lines.join("\n");
 }
+var ticker=null;
 function showFinal(){
   drawRoute(-1); $("route").hidden=true; $("total").parentNode.hidden=true;
   var st=$("stage"); st.textContent="";
   var rs=results(), tot=totalPts();
-  var card=el("section","card stack final");
+  var c=el("section","card stack final");
   var sc=el("div","score",tot.toLocaleString()); sc.appendChild(el("small",null," / 1,000"));
-  var head=el("div"); var k=el("p","kicker"); k.appendChild(el("span",null,"Traverse #"+DAYNO)); k.appendChild(el("span",null,DATELABEL));
-  head.appendChild(k); head.appendChild(sc); card.appendChild(head);
+  var head=el("div"); var k=el("p","kicker"); k.appendChild(el("span",null,"Traverse #"+(G.day+1)+(G.mode==="missed"?" · Practice":""))); k.appendChild(el("span",null,shortDate(G.day)));
+  head.appendChild(k); head.appendChild(sc); c.appendChild(head);
   var ul=el("ul","recap");
   rs.forEach(function(r,i){
     var li=el("li"), pp=el("span","pips");
     r.tiers.forEach(function(t){pp.appendChild(el("span","pip "+t));});
-    li.appendChild(pp); li.appendChild(el("span","ref",refText(PICKS[i]))); li.appendChild(el("span","p",String(r.pts)));
-    li.appendChild(el("span","g",guesses[i] ? "Guessed "+refText(guesses[i])+" · "+r.note : "Skipped"));
+    li.appendChild(pp); li.appendChild(el("span","ref",refText(G.picks[i]))); li.appendChild(el("span","p",String(r.pts)));
+    li.appendChild(el("span","g",G.guesses[i] ? "Guessed "+refText(G.guesses[i])+" · "+r.note : "Skipped"));
     ul.appendChild(li);
   });
-  card.appendChild(ul);
-  st.appendChild(card);
+  c.appendChild(ul);
+  st.appendChild(c);
+
+  if(G.mode==="missed"){
+    st.appendChild(note("Practice rounds don't count toward your stats or streak.","center"));
+    st.appendChild(link("#missed","btn wide","Back to missed days"));
+    return;
+  }
 
   var share=el("section","stack");
   var box=el("pre","sharebox"); box.id="sharebox"; box.textContent=shareText(); box.hidden=true;
@@ -481,31 +730,398 @@ function showFinal(){
   share.appendChild(btn); share.appendChild(chk); share.appendChild(box);
   st.appendChild(share);
 
-  var sg=el("div","stats");
-  [[stats.played,"Played"],[stats.streak,"Streak"],[stats.best,"Best"],[stats.played?Math.round(stats.sum/stats.played):0,"Average"]].forEach(function(x){
-    var d=el("div"); d.appendChild(el("b",null,x[0].toLocaleString())); d.appendChild(el("span",null,x[1])); sg.appendChild(d);
-  });
-  st.appendChild(sg);
+  var tiles=el("div"); tiles.appendChild(statTiles(localStats())); st.appendChild(tiles);
+  whenMe(function(){ if(ME) api("GET","/api/stats?today="+DAY).then(function(s){ tiles.textContent=""; tiles.appendChild(statTiles(s)); }, function(){}); });
   var nx=el("p","next"); st.appendChild(nx);
   function tick(){var n=new Date(), m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1), s=Math.max(0,Math.floor((m-n)/1000));
     nx.textContent="Three new verses in "+Math.floor(s/3600)+"h "+String(Math.floor(s%3600/60)).padStart(2,"0")+"m";}
-  tick(); setInterval(tick,30000);
+  tick(); clearInterval(ticker); ticker=setInterval(tick,30000);
+}
+function startGame(g){
+  G=g; gameHeader();
+  if(G.guesses.length>=3) showFinal(); else showGuess(G.guesses.length);
+}
+
+/* ---------- menu ---------- */
+function showMenu(){
+  var b=sheet("Menu");
+  var nav=el("nav","menu card"); nav.setAttribute("aria-label","Menu");
+  function row(href, ico, label){
+    var a=link(href,"menu-row"); a.appendChild(ico); a.appendChild(el("span",null,label)); nav.appendChild(a); return a;
+  }
+  var t=el("span","t-ico","T"); t.setAttribute("aria-hidden","true");
+  row("#", t, "Today's Game");
+  row("#stats", icon("stats"), "My Stats");
+  var pr=el("div","menu-row off"); pr.appendChild(icon("bible")); pr.appendChild(el("span",null,"Practice")); pr.appendChild(el("span","soon","COMING SOON")); nav.appendChild(pr);
+  row("#missed", icon("cal"), "Play Missed Days");
+  row("#groups", icon("people"), "Groups");
+  var dm=el("div","menu-row"); dm.appendChild(icon("moon"));
+  var dl=el("label",null,"Dark Mode"); dl.htmlFor="darkmode"; dm.appendChild(dl);
+  var sw=el("button","switch"); sw.type="button"; sw.id="darkmode"; sw.setAttribute("role","switch");
+  sw.appendChild(el("span"));
+  function paintSwitch(){ sw.setAttribute("aria-checked", isDark()?"true":"false"); }
+  sw.addEventListener("click",function(){ setTheme(isDark()?"light":"dark"); paintSwitch(); });
+  paintSwitch(); dm.appendChild(sw); nav.appendChild(dm);
+  var hp=el("button","menu-row"); hp.type="button"; hp.appendChild(icon("help")); hp.appendChild(el("span",null,"How to Play"));
+  hp.addEventListener("click",openHelp); nav.appendChild(hp);
+  row("#account", icon("person"), "My Account");
+  b.appendChild(nav);
+  var f=el("p","foot"); f.appendChild(document.createTextNode("Verse text: Berean Standard Bible, public domain. "));
+  f.appendChild(link("/privacy",null,"Privacy Policy")); b.appendChild(f);
+}
+
+/* ---------- my stats ---------- */
+function showStats(){
+  var b=sheet("My Stats",["#menu","Menu"]);
+  var top=el("section","stack tight");
+  var lbl=el("div","row-between"); lbl.appendChild(el("h2","label","All time")); top.appendChild(lbl);
+  var tiles=el("div"); tiles.appendChild(statTiles(localStats())); top.appendChild(tiles);
+  b.appendChild(top);
+  var rest=el("div","stack"); rest.appendChild(loading()); b.appendChild(rest);
+  whenMe(function(){
+    rest.textContent="";
+    if(!ME){
+      rest.appendChild(signInCard("See where you excel","Sign in to keep your stats on every device and get a weekly read on which parts of the Bible you know best and which to study."));
+      return;
+    }
+    rest.appendChild(loading());
+    api("GET","/api/stats?today="+DAY).then(function(s){
+      tiles.textContent=""; tiles.appendChild(statTiles(s));
+      rest.textContent="";
+      var ins=s.insights;
+      var range = ins.to>=0 ? shortDate(ins.from<0?0:ins.from)+" – "+shortDate(ins.to)+" · updated every Sunday" : "Updated every Sunday";
+      if(!ins.ready){
+        var c=card("stack tight"); c.appendChild(el("h2",null,"Where I Excel"));
+        c.appendChild(el("p",null, ins.to<0 ? "Your first insights arrive on Sunday, once there's a full week to look at."
+          : "Play at least 3 days in a two-week stretch to see where you excel and what to study. Insights update every Sunday."));
+        rest.appendChild(c);
+      } else {
+        [["Where I Excel",ins.excel,"good"],["Areas for Study",ins.study,"warn"]].forEach(function(sec,si){
+          if(!sec[1].length) return;
+          var s2=el("section","stack tight");
+          s2.appendChild(el("h2","sec",sec[0]));
+          if(si===0) s2.appendChild(el("p","note",range));
+          sec[1].forEach(function(x){
+            var a=el("article","card insight");
+            var h=el("div","row-between"); h.appendChild(el("h3",null,x.genre)); h.appendChild(el("span","pct "+sec[2],x.pct+"% of points"));
+            a.appendChild(h); a.appendChild(el("p",null,x.text)); s2.appendChild(a);
+          });
+          rest.appendChild(s2);
+        });
+      }
+      var bars=card("stack tight genres"); bars.appendChild(el("h2",null,"Every section, "+(ins.to>=0?shortDate(Math.max(0,ins.from))+" – "+shortDate(ins.to):"last 14 days")));
+      ins.genres.forEach(function(gn){
+        var r=el("div","genre"); r.appendChild(el("span",null,gn.name));
+        var t=el("span","track"), f=el("span","fill");
+        if(gn.pct!=null){ f.style.width=gn.pct+"%"; f.className="fill "+(gn.pct>=60?"good":gn.pct>=45?"mid":"warn"); }
+        t.appendChild(f); r.appendChild(t);
+        r.appendChild(el("span","num",gn.pct==null?"—":gn.pct+"%"));
+        bars.appendChild(r);
+      });
+      rest.appendChild(bars);
+    }, function(e){ rest.textContent=""; rest.appendChild(note(e.message,"err")); });
+  });
+}
+
+/* ---------- missed days ---------- */
+function showMissed(){
+  var b=sheet("Missed Days",["#menu","Menu"]);
+  b.appendChild(note("Catch up on any day you missed. These games are just for fun: they don't count toward your stats or streak."));
+  if(DAY<1){ b.appendChild(note("No missed days yet. Check back tomorrow.")); return; }
+  var month=null, ul=null;
+  for(var d=DAY-1; d>=0; d--){
+    var dt=dateOfDay(d), mk=dt.getFullYear()+"-"+dt.getMonth();
+    if(mk!==month){
+      month=mk;
+      var sec=el("section","stack tight"); sec.appendChild(el("h2","label",dt.toLocaleDateString(undefined,{month:"long",year:"numeric"})));
+      ul=el("ul","daylist card"); sec.appendChild(ul); b.appendChild(sec);
+    }
+    var li=el("li");
+    li.appendChild(el("span","no","#"+(d+1)));
+    var mid=el("span","mid"); mid.appendChild(el("span","day",dt.toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"})));
+    var h=history[d], p=practice[d], status, right;
+    if(h){ status="Played"; right=el("span","sc",String(h.total)); }
+    else if(p && p.guesses.length>=3){ var tmp=G; G=missedGame(d); var tt=totalPts(); G=tmp; status="Practice"; right=el("span","sc",String(tt)); }
+    else if(p && p.guesses.length){ status="In progress"; right=link("#missed-"+d,"btn small","Continue"); }
+    else { status="Missed"; right=link("#missed-"+d,"btn small","Play"); }
+    mid.appendChild(el("span","st",status)); li.appendChild(mid); li.appendChild(right);
+    ul.appendChild(li);
+  }
+  b.appendChild(note("Traverse began on Tuesday, November 24.","center"));
+}
+
+/* ---------- groups ---------- */
+var pendingJoin=null;
+function showGroups(joinCode){
+  if(joinCode) pendingJoin=joinCode;
+  var b=sheet("Groups",["#menu","Menu"]);
+  b.appendChild(loading());
+  whenMe(function(){
+    b.textContent="";
+    if(!ME){
+      b.appendChild(signInCard(pendingJoin?"Sign in to join the group":"Play with your people", "Groups need an account so everyone's scores line up. Sign in to create a group or join one with a code."));
+      return;
+    }
+    api("GET","/api/groups?today="+DAY).then(function(j){ drawGroups(b,j); }, function(e){ b.appendChild(note(e.message,"err")); });
+  });
+}
+function drawGroups(b, j){
+  b.textContent="";
+  var create=el("button","bigbtn primary"); create.type="button";
+  create.appendChild(icon("plus",22)); create.appendChild(el("span",null,"Create Group")); create.appendChild(el("span","count",j.counts.owned+"/"+j.limits.owned));
+  var join=el("button","bigbtn"); join.type="button";
+  join.appendChild(icon("people",22)); join.appendChild(el("span",null,"Join Group")); join.appendChild(el("span","count",j.counts.joined+"/"+j.limits.joined));
+  var panel=el("div");
+  b.appendChild(create); b.appendChild(join); b.appendChild(panel);
+  b.appendChild(note("Join with an invite link or a 6-letter group code. Groups hold up to "+j.limits.members+" people."));
+  function form(kind){
+    panel.textContent="";
+    var f=el("form","card stack tight"); f.noValidate=true;
+    var id=kind==="create"?"gname":"gcode";
+    var lab=el("label",null,kind==="create"?"Group name":"Group code"); lab.htmlFor=id;
+    var inp=el("input"); inp.type="text"; inp.id=id; inp.autocomplete="off";
+    if(kind==="create"){ inp.maxLength=40; inp.placeholder="Tuesday Night Small Group"; }
+    else { inp.maxLength=8; inp.placeholder="ABC234"; inp.setAttribute("autocapitalize","characters"); inp.value=pendingJoin||""; }
+    var go=el("button","btn",kind==="create"?"Create":"Join"); go.type="submit";
+    var err=el("p","note err"); err.setAttribute("aria-live","polite");
+    var row=el("div","field"); row.appendChild(inp); row.appendChild(go);
+    f.appendChild(lab); f.appendChild(row); f.appendChild(err);
+    f.addEventListener("submit",function(e){
+      e.preventDefault(); go.disabled=true; err.textContent="";
+      var req = kind==="create" ? api("POST","/api/groups",{name:inp.value}) : api("POST","/api/groups/join",{code:inp.value});
+      req.then(function(r){ pendingJoin=null; location.hash="#group-"+r.id; }, function(e2){ err.textContent=e2.message; go.disabled=false; });
+    });
+    panel.appendChild(f); inp.focus();
+  }
+  create.addEventListener("click",function(){ form("create"); });
+  join.addEventListener("click",function(){ form("join"); });
+  if(pendingJoin) form("join");
+
+  b.appendChild(el("h2","sec","My Groups"));
+  if(!j.groups.length) b.appendChild(note("You're not in any groups yet. Create one and send the invite to friends."));
+  j.groups.forEach(function(g){
+    var a=link("#group-"+g.id,"group-card");
+    var l=el("span","stack tight0"); l.appendChild(el("span","gname",g.name));
+    var m=el("span","members"); m.appendChild(icon("people",16)); m.appendChild(document.createTextNode(g.members+" member"+(g.members===1?"":"s"))); l.appendChild(m);
+    var r=el("span","rankcol");
+    if(g.rank===1 && g.points!=null) r.appendChild(star(22,"Leading this group today"));
+    r.appendChild(el("span","rank"+(g.rank===1?" lead":""), g.rank ? "Rank #"+g.rank : "Not played today"));
+    if(g.points!=null) r.appendChild(el("span","pts",g.points+" pts"));
+    a.appendChild(l); a.appendChild(r); b.appendChild(a);
+  });
+}
+
+function showGroup(id){
+  var b=sheet("Group",["#groups","Groups"]);
+  var state={tab:"today", day:DAY, month:null};
+  var body=el("div","stack"); b.appendChild(body); body.appendChild(loading());
+  whenMe(function(){
+    if(!ME){ body.textContent=""; body.appendChild(signInCard("Sign in to see this group")); return; }
+    draw();
+  });
+  function monthRange(d){
+    var dt=dateOfDay(d), first=new Date(dt.getFullYear(),dt.getMonth(),1), last=new Date(dt.getFullYear(),dt.getMonth()+1,0);
+    function dn(x){ return Math.round((Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())-Date.UTC(2026,10,24))/864e5); }
+    return {from:Math.max(0,dn(first)), to:Math.min(DAY,dn(last)), label:dt.toLocaleDateString(undefined,{month:"long",year:"numeric"}), prev:dn(first)-1, next:dn(last)+1};
+  }
+  function draw(){
+    var q = state.tab==="today" ? "?day="+state.day : (function(){ var m=monthRange(state.month==null?DAY:state.month); return "?from="+m.from+"&to="+m.to; })();
+    api("GET","/api/groups/"+id+q).then(render, function(e){ body.textContent=""; body.appendChild(note(e.message,"err")); body.appendChild(link("#groups","btn wide","Back to groups")); });
+  }
+  function render(g){
+    $("screen").querySelector(".sheet-head h1").textContent=g.name;
+    body.textContent="";
+    var ban=el("section","banner");
+    var info=el("div","stack tight0");
+    var by=el("span","by"); by.appendChild(star(16)); by.appendChild(document.createTextNode("Started by "+g.ownerName)); info.appendChild(by);
+    info.appendChild(el("span","bsub",g.members+"/"+g.limit+" members · code "+g.code));
+    var inv=el("button","invite"); inv.type="button"; inv.appendChild(icon("share",18)); inv.appendChild(document.createTextNode("Invite"));
+    inv.addEventListener("click",function(){
+      var url=location.origin+"/#join-"+g.code, text="Join my Traverse group “"+g.name+"”: "+url;
+      if(navigator.share){ navigator.share({title:"Traverse",text:text}).catch(function(){}); return; }
+      try{ navigator.clipboard.writeText(text).then(function(){ inv.lastChild.textContent="Link copied"; setTimeout(function(){inv.lastChild.textContent="Invite";},2500); }); }catch(e){}
+    });
+    ban.appendChild(info); ban.appendChild(inv); body.appendChild(ban);
+
+    var tabs=el("div","tabs"); tabs.setAttribute("role","tablist");
+    [["today","Today"],["month","This Month"]].forEach(function(t){
+      var bt=el("button",null,t[1]); bt.type="button"; bt.setAttribute("role","tab"); bt.setAttribute("aria-selected",state.tab===t[0]?"true":"false");
+      bt.addEventListener("click",function(){ state.tab=t[0]; draw(); }); tabs.appendChild(bt);
+    });
+    body.appendChild(tabs);
+
+    var nav=el("div","daynav"), prev=el("button",null,"‹"), next=el("button",null,"›"), lab=el("span");
+    prev.type=next.type="button";
+    var tbl=el("div","card tbl");
+    if(state.tab==="today"){
+      prev.setAttribute("aria-label","Previous day"); next.setAttribute("aria-label","Next day");
+      lab.textContent=(state.day===DAY?"Today · ":"")+dateOfDay(state.day).toLocaleDateString(undefined,{weekday:"long",month:"short",day:"numeric"});
+      prev.disabled=state.day<=0; next.disabled=state.day>=DAY;
+      prev.addEventListener("click",function(){ state.day--; draw(); }); next.addEventListener("click",function(){ state.day++; draw(); });
+      tbl.classList.add("t5");
+      tbl.appendChild(trow(["Player","R1","R2","R3","Total"],"th"));
+      g.today.forEach(function(p,ix){
+        var lead=ix===0 || p.total===g.today[0].total;
+        tbl.appendChild(trow([pname(p.name,lead&&p.total>0)].concat(p.r.map(function(v,k){ var s=el("span","rc "+tone(v,[200,300,500][k]),String(v)); return s; })).concat([el("b",null,String(p.total))]), p.me?"me":""));
+      });
+      if(!g.today.length) tbl.appendChild(el("p","foot-row","Nobody has played "+(state.day===DAY?"today":"this day")+" yet."));
+      if(g.waiting>0 && g.today.length) tbl.appendChild(el("p","foot-row",(state.day===DAY?"Waiting on ":"")+g.waiting+" member"+(g.waiting===1?"":"s")+(state.day===DAY?" today":" didn't play")));
+    } else {
+      var m=monthRange(state.month==null?DAY:state.month);
+      prev.setAttribute("aria-label","Previous month"); next.setAttribute("aria-label","Next month");
+      lab.textContent=m.label; prev.disabled=m.prev<0; next.disabled=m.next>DAY;
+      prev.addEventListener("click",function(){ state.month=m.prev; draw(); }); next.addEventListener("click",function(){ state.month=m.next; draw(); });
+      tbl.classList.add("t4");
+      tbl.appendChild(trow(["Player","Days","Avg","Total"],"th"));
+      g.month.forEach(function(p,ix){ tbl.appendChild(trow([pname(p.name,ix===0),String(p.days),String(p.avg),el("b",null,p.total.toLocaleString())], p.me?"me":"")); });
+      if(!g.month.length) tbl.appendChild(el("p","foot-row","Nobody has played this month yet."));
+      else tbl.appendChild(el("p","foot-row","Ranked by total points this month"));
+    }
+    nav.appendChild(prev); nav.appendChild(lab); nav.appendChild(next);
+    body.appendChild(nav); body.appendChild(tbl);
+
+    var leave=el("button","linkbtn","Leave group"); leave.type="button";
+    confirmButton(leave,"Leave group","Tap again to leave "+g.name,function(){
+      api("POST","/api/groups/"+id+"/leave").then(function(){ location.hash="#groups"; }, function(e){ leave.textContent=e.message; });
+    });
+    body.appendChild(leave);
+  }
+  function tone(v,max){ var p=v/max; return p>=0.8?"good":p>=0.5?"mid":"warn"; }
+  function pname(n,lead){ var s=el("span","pn"); if(lead) s.appendChild(star(15,"Leader")); s.appendChild(document.createTextNode(n)); return s; }
+  function trow(cells,cls){
+    var r=el("div","tr"+(cls?" "+cls:""));
+    cells.forEach(function(c){ r.appendChild(typeof c==="string"?el("span",null,c):c); });
+    return r;
+  }
+}
+
+/* ---------- account ---------- */
+var CLIENT_ID="382889257845-hlairhdh8tkmkgresketelj5b2cq95sk.apps.googleusercontent.com";
+var gisLoading=null, justSignedIn=null;
+function loadGis(){
+  if(gisLoading) return gisLoading;
+  gisLoading=new Promise(function(res,rej){
+    var s=document.createElement("script"); s.src="https://accounts.google.com/gsi/client"; s.async=true;
+    s.onload=function(){ res(); }; s.onerror=function(){ gisLoading=null; rej(new Error("Couldn't load Google sign-in. Check your connection and try again.")); };
+    document.head.appendChild(s);
+  });
+  return gisLoading;
+}
+function showAccount(){
+  var b=sheet("My Account",["#menu","Menu"]);
+  b.appendChild(loading());
+  whenMe(function(){ b.textContent=""; ME ? accountIn(b) : accountOut(b); });
+}
+function legal(){
+  var c=card("list");
+  c.appendChild(el("h2","label pad","Legal"));
+  var a=link("/privacy","menu-row"); a.appendChild(icon("shield",22)); a.appendChild(el("span",null,"Privacy Policy")); var ch=icon("chev",16); ch.className="ico end"; a.appendChild(ch);
+  c.appendChild(a); return c;
+}
+function accountOut(b){
+  var c=card("stack signin");
+  var t=el("div","t-big","T"); t.setAttribute("aria-hidden","true"); c.appendChild(t);
+  c.appendChild(el("h2",null,"Create an account or log in"));
+  var ul=el("ul","perks");
+  ["Keep your stats and streak on every device","Create and join groups","See where you excel and what to study"].forEach(function(x){ ul.appendChild(el("li",null,x)); });
+  c.appendChild(ul);
+  var slot=el("div","gbtn"); c.appendChild(slot);
+  var err=el("p","note err"); err.setAttribute("aria-live","polite"); c.appendChild(err);
+  c.appendChild(note("Today's game and your scores on this phone carry over when you sign in."));
+  b.appendChild(c); b.appendChild(legal());
+  loadGis().then(function(){
+    google.accounts.id.initialize({client_id:CLIENT_ID, callback:function(resp){
+      err.textContent="Signing in…";
+      api("POST","/api/auth/google",{credential:resp.credential, local:{history:historyList(), stats:{played:stats.played,sum:stats.sum,best:stats.best}}}).then(function(j){
+        ME=j.user;
+        Object.keys(history).forEach(function(d){ history[d].up=true; }); save("traverse:history",history);
+        justSignedIn = j.isNew ? (j.suggestedName||"") : null;
+        if(pendingJoin) location.hash="#join-"+pendingJoin; else route();
+      }, function(e){ err.textContent=e.message; });
+    }});
+    google.accounts.id.renderButton(slot,{theme:"outline", size:"large", text:"continue_with", shape:"rectangular", width:Math.min(320, slot.clientWidth||320)});
+  }, function(e){ err.textContent=e.message; });
+}
+function accountIn(b){
+  var c=card("stack");
+  var who=el("div","who");
+  var av=el("div","avatar",(ME.displayName||"?").charAt(0).toUpperCase()); av.setAttribute("aria-hidden","true"); who.appendChild(av);
+  var w=el("div","stack tight0"); w.appendChild(el("span","nm",ME.googleName||ME.displayName));
+  w.appendChild(el("span","sub","Signed in with Google"+(ME.email?" · "+ME.email:""))); who.appendChild(w);
+  c.appendChild(who);
+  var nameRow=el("div","namerow"); c.appendChild(nameRow);
+  function viewName(){
+    nameRow.textContent="";
+    var l=el("div","stack tight0"); l.appendChild(el("span","sub","Name shown in groups")); l.appendChild(el("span","nm2",ME.displayName));
+    var ed=el("button","btn small ghost","Edit"); ed.type="button"; ed.addEventListener("click",function(){ editName(ME.displayName); });
+    nameRow.appendChild(l); nameRow.appendChild(ed);
+  }
+  function editName(start, first){
+    nameRow.textContent="";
+    var f=el("form","stack tight"); f.noValidate=true;
+    var lab=el("label",null, first ? "Choose the name your groups will see" : "Name shown in groups"); lab.htmlFor="dname";
+    var inp=el("input"); inp.type="text"; inp.id="dname"; inp.maxLength=24; inp.value=start; inp.autocomplete="nickname";
+    var go=el("button","btn","Save"); go.type="submit";
+    var row=el("div","field"); row.appendChild(inp); row.appendChild(go);
+    var err=el("p","note err"); err.setAttribute("aria-live","polite");
+    f.appendChild(lab); f.appendChild(row); f.appendChild(err);
+    f.addEventListener("submit",function(e){
+      e.preventDefault(); go.disabled=true;
+      api("PATCH","/api/me",{displayName:inp.value}).then(function(j){ ME=j.user; viewName(); av.textContent=ME.displayName.charAt(0).toUpperCase(); }, function(e2){ err.textContent=e2.message; go.disabled=false; });
+    });
+    nameRow.appendChild(f); inp.focus();
+  }
+  if(justSignedIn!=null){ editName(justSignedIn, true); justSignedIn=null; } else viewName();
+  b.appendChild(c);
+  b.appendChild(legal());
+  var d=card("stack tight");
+  d.appendChild(el("h2","label","Log out or delete account"));
+  var lo=el("button","btn wide ghost","Log out"); lo.type="button";
+  lo.addEventListener("click",function(){ api("POST","/api/auth/logout").then(function(){ ME=null; try{ google.accounts.id.disableAutoSelect(); }catch(e){} route(); }, function(e){ lo.textContent=e.message; }); });
+  var del=el("button","btn wide danger","Delete account"); del.type="button";
+  confirmButton(del,"Delete account","Tap again to delete everything",function(){
+    api("DELETE","/api/me").then(function(){ ME=null; Object.keys(history).forEach(function(k){ delete history[k].up; }); save("traverse:history",history); route(); }, function(e){ del.textContent=e.message; });
+  });
+  d.appendChild(lo); d.appendChild(del);
+  d.appendChild(note("Deleting your account permanently removes your scores, stats and group memberships. It can't be undone."));
+  b.appendChild(d);
+}
+
+/* ---------- routing ---------- */
+function route(){
+  var h=(location.hash||"").replace(/^#/,""), m;
+  var game=h==="" || /^missed-\d+$/.test(h);
+  $("gameview").hidden=!game; $("screen").hidden=game;
+  if(game){
+    if((m=h.match(/^missed-(\d+)$/)) && +m[1]<DAY) startGame(missedGame(+m[1]));
+    else if(!G || G.mode!=="daily") startGame(dailyGame());
+    else gameHeader();
+  }
+  else if(h==="menu") showMenu();
+  else if(h==="stats") showStats();
+  else if(h==="missed") showMissed();
+  else if(h==="groups") showGroups();
+  else if((m=h.match(/^join-([A-Za-z0-9]{4,8})$/))) showGroups(m[1].toUpperCase());
+  else if((m=h.match(/^group-(\d+)$/))) showGroup(+m[1]);
+  else if(h==="account") showAccount();
+  else { $("gameview").hidden=false; $("screen").hidden=true; startGame(dailyGame()); }
+  window.scrollTo(0,0);
 }
 
 /* ---------- start ---------- */
-$("dayline").textContent="#"+DAYNO+" · "+now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
-var help=$("help");
-var root=document.documentElement, themeBtn=$("themeBtn");
+var help=$("help"), root=document.documentElement;
+function openHelp(){ help.showModal ? help.showModal() : help.setAttribute("open",""); }
 function isDark(){var t=root.getAttribute("data-theme"); if(t) return t==="dark"; try{return window.matchMedia("(prefers-color-scheme: dark)").matches;}catch(e){return false;}}
-function paintTheme(){var d=isDark(); themeBtn.textContent=d?"☀":"☾"; themeBtn.setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode");}
+function setTheme(t){ root.setAttribute("data-theme",t); save("traverse:theme",t); }
 var savedTheme=load("traverse:theme"); if(savedTheme==="dark"||savedTheme==="light") root.setAttribute("data-theme",savedTheme);
-paintTheme();
-themeBtn.addEventListener("click",function(){var t=isDark()?"light":"dark"; root.setAttribute("data-theme",t); save("traverse:theme",t); paintTheme();});
-$("helpBtn").addEventListener("click",function(){ help.showModal ? help.showModal() : help.setAttribute("open",""); });
 $("helpClose").addEventListener("click",function(){ help.close ? help.close() : help.removeAttribute("open"); });
-if(guesses.length>=3){ finishStats(); showFinal(); } else showGuess(guesses.length);
+// Keep today's finished game in the history so it can sync to an account.
+(function(){ var g=dailyGame(); if(g.guesses.length>=3 && !history[DAY]){ var t=G; G=g; recordFinished(); G=t; } })();
+window.addEventListener("hashchange",route);
+route();
+loadMe();
 
-window.__tv={parseRef:parseRef,judge:judge,refText:refText,PICKS:PICKS,BOOKS:BOOKS};
+window.__tv={parseRef:parseRef,judge:judge,refText:refText,picksFor:picksFor,BOOKS:BOOKS};
 })();
 </script>
 </body>
