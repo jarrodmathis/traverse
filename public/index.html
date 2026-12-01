@@ -306,6 +306,24 @@ a.btn.small{display:inline-block}
 .final .row-between{align-items:center}
 .final .pscore{font-variant-numeric:normal}
 .backlink{align-self:center;font-size:15px;font-weight:600;color:var(--rubric);padding:6px 0}
+/* practice launch pop-up: a bottom sheet the width of the game column */
+.promo{position:fixed;inset:0;z-index:50;background:rgba(12,16,10,.5);display:flex;align-items:flex-end;justify-content:center;animation:fadein .2s ease backwards}
+.promo-sheet{width:100%;max-width:480px;box-sizing:border-box;background:var(--card);color:var(--ink);border-radius:24px 24px 0 0;padding:10px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:sheetup .3s cubic-bezier(.2,.8,.2,1) backwards;transition:transform .2s ease;outline:none}
+.promo.out{opacity:0;transition:opacity .2s ease}
+.promo.out .promo-sheet{transform:translateY(100%)!important}
+.promo .grab{align-self:center;width:40px;height:5px;border-radius:3px;background:var(--line);display:none}
+@media (pointer:coarse){.promo .grab{display:block}}
+@media (pointer:fine){.promo-sheet{padding-top:22px}}
+.promo-row{display:flex;gap:14px;align-items:flex-start}
+.promo-ico{flex:none;width:52px;height:52px;border-radius:14px;background:var(--rubric);color:var(--on-rubric);display:flex;align-items:center;justify-content:center}
+.promo .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mid)}
+.promo h2{margin:0;font-size:22px;font-weight:700;line-height:1.2}
+.promo p{margin:0;font-size:15px;line-height:1.5}
+.promo-btns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.promo-btns .btn{min-height:52px}
+@keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){.promo,.promo-sheet{animation:none;transition:none}}
 </style>
 </head>
 <body>
@@ -1101,7 +1119,7 @@ function showGroup(id){
 // Short packs are open to everyone; Medium and Long need an account. A hint costs nothing:
 // it only tags the verse in the results. Practice never touches stats or streaks.
 function isoToday(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-// A pack with an end date disappears on that date, in the player's own time zone.
+// A pack with an end date disappears on that date, in the player's own time zone (Advent: Dec 26, 2026).
 var PACKS=(D.packs||[]).filter(function(p){ return !p.ends || isoToday()<p.ends; }), LENS=[["short","Short",5],["medium","Medium",10],["long","Long",25]];
 var packBest=load("traverse:packbest")||{}, packUp=load("traverse:packup")||{}, RUN=null;
 function packOf(id){ for(var i=0;i<PACKS.length;i++) if(PACKS[i].id===id) return PACKS[i]; return null; }
@@ -1143,7 +1161,7 @@ function showPractice(){
   whenMe(function(){
     function draw(){
       b.textContent="";
-      b.appendChild(note("Improve your Scripture navigational skills. Practice never counts toward your stats or streak."));
+      b.appendChild(note("Improve your Scripture navigation skills. Practice never counts toward your stats or streak."));
       PACKS.forEach(function(p){
         var c=card("packcard");
         var hd=el("div","packhead"), mk=el("span","packmark",p.mark); mk.setAttribute("aria-hidden","true"); hd.appendChild(mk);
@@ -1276,6 +1294,49 @@ function practiceResults(b, pack, L){
   b.appendChild(link("#practice","backlink","Back to practice"));
 }
 
+/* ---------- practice launch pop-up ---------- */
+// Runs on the game screen for the 24 hours after Practice goes live, once per device.
+var PROMO={key:"traverse:promo-practice", until:Date.parse("2026-12-02T20:30:00Z")};
+function maybePromo(){
+  var seen=load(PROMO.key);
+  if(seen || Date.now()>=PROMO.until || !PACKS.length || document.querySelector(".promo")) return;
+  setTimeout(function(){ if(!$("gameview").hidden && !document.querySelector(".promo") && !load(PROMO.key)) showPromo(); }, 700);
+}
+function showPromo(){
+  save(PROMO.key, true);
+  var last=document.activeElement, still=false;
+  try{ still=window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+  var back=el("div","promo"), sh=el("section","promo-sheet");
+  sh.setAttribute("role","dialog"); sh.setAttribute("aria-modal","true"); sh.setAttribute("aria-labelledby","promo-title"); sh.tabIndex=-1;
+  var grab=el("div","grab"); grab.setAttribute("aria-hidden","true"); sh.appendChild(grab);
+  var row=el("div","promo-row"), ic=el("span","promo-ico"); ic.setAttribute("aria-hidden","true"); ic.appendChild(icon("bible",28)); row.appendChild(ic);
+  var tx=el("div","stack tight0"); tx.appendChild(el("span","eyebrow","New in Traverse"));
+  var h=el("h2",null,"Practice"); h.id="promo-title"; tx.appendChild(h);
+  tx.appendChild(el("p",null,"Improve your Scripture navigation skills with three packs: Foundations, Advent, and Epistles."));
+  row.appendChild(tx); sh.appendChild(row);
+  var btns=el("div","promo-btns"), no=el("button","btn ghost","Not now"), go=el("button","btn","Try Practice");
+  no.type=go.type="button"; btns.appendChild(no); btns.appendChild(go); sh.appendChild(btns);
+  back.appendChild(sh); document.body.appendChild(back);
+  var closed=false;
+  function close(then){
+    if(closed) return; closed=true;
+    document.removeEventListener("keydown",onKey);
+    back.classList.add("out");
+    setTimeout(function(){ if(back.parentNode) back.parentNode.removeChild(back); if(then) then(); else if(last && last.focus) last.focus(); }, still?0:220);
+  }
+  function onKey(e){ if(e.key==="Escape") close(); }
+  document.addEventListener("keydown",onKey);
+  back.addEventListener("click",function(e){ if(e.target===back) close(); });
+  no.addEventListener("click",function(){ close(); });
+  go.addEventListener("click",function(){ close(function(){ location.hash="#practice"; }); });
+  // Swipe the sheet down to close it.
+  var y0=null, dy=0;
+  sh.addEventListener("touchstart",function(e){ y0=e.touches[0].clientY; dy=0; sh.style.transition="none"; },{passive:true});
+  sh.addEventListener("touchmove",function(e){ if(y0==null) return; dy=Math.max(0,e.touches[0].clientY-y0); sh.style.transform="translateY("+dy+"px)"; },{passive:true});
+  sh.addEventListener("touchend",function(){ sh.style.transition=""; if(dy>70) close(); else sh.style.transform=""; y0=null; });
+  sh.focus();
+}
+
 /* ---------- account ---------- */
 var CLIENT_ID="382889257845-hlairhdh8tkmkgresketelj5b2cq95sk.apps.googleusercontent.com";
 var gisLoading=null, justSignedIn=null;
@@ -1393,6 +1454,7 @@ function route(){
   else if(h==="practice") showPractice();
   else if((m=h.match(/^practice-([a-z]+)-(short|medium|long)$/))) showPracticePlay(m[1],m[2]);
   else { $("gameview").hidden=false; $("screen").hidden=true; startGame(dailyGame()); }
+  if(!$("gameview").hidden && !/^missed-/.test(h)) maybePromo();
   window.scrollTo(0,0);
 }
 
