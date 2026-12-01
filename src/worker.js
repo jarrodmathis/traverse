@@ -59,7 +59,7 @@ async function api(request, env, url) {
 
   const user = await currentUser(request, db);
   if (path === "/api/me" && method === "GET") return json({ user: user ? publicUser(user) : null });
-  if (!user) throw new HttpError(401, "Sign in first.");
+  if (!user) throw new HttpError(401, "Log in first.");
 
   if (path === "/api/me" && method === "PATCH") {
     const name = cleanName(body.displayName);
@@ -141,21 +141,21 @@ async function googleKeys(env, url) {
 }
 
 async function verifyGoogleToken(token, env, url) {
-  if (typeof token !== "string" || token.split(".").length !== 3) throw new HttpError(400, "Missing sign-in token.");
+  if (typeof token !== "string" || token.split(".").length !== 3) throw new HttpError(400, "Missing login token.");
   const [h, p, s] = token.split(".");
   const header = JSON.parse(new TextDecoder().decode(unb64url(h)));
   const claims = JSON.parse(new TextDecoder().decode(unb64url(p)));
-  if (header.alg !== "RS256") throw new HttpError(401, "Sign-in failed.");
+  if (header.alg !== "RS256") throw new HttpError(401, "Login failed.");
   const jwk = (await googleKeys(env, url)).find((k) => k.kid === header.kid);
-  if (!jwk) { jwksCache.until = 0; throw new HttpError(401, "Sign-in failed. Try again."); }
+  if (!jwk) { jwksCache.until = 0; throw new HttpError(401, "Login failed. Try again."); }
   const key = await crypto.subtle.importKey("jwk", { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: "RS256", ext: true },
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
   const ok = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, unb64url(s), new TextEncoder().encode(h + "." + p));
-  if (!ok) throw new HttpError(401, "Sign-in failed.");
-  if (claims.aud !== env.GOOGLE_CLIENT_ID) throw new HttpError(401, "Sign-in failed.");
-  if (claims.iss !== "accounts.google.com" && claims.iss !== "https://accounts.google.com") throw new HttpError(401, "Sign-in failed.");
-  if (!(claims.exp > now() - 60)) throw new HttpError(401, "Sign-in expired. Try again.");
-  if (!claims.sub) throw new HttpError(401, "Sign-in failed.");
+  if (!ok) throw new HttpError(401, "Login failed.");
+  if (claims.aud !== env.GOOGLE_CLIENT_ID) throw new HttpError(401, "Login failed.");
+  if (claims.iss !== "accounts.google.com" && claims.iss !== "https://accounts.google.com") throw new HttpError(401, "Login failed.");
+  if (!(claims.exp > now() - 60)) throw new HttpError(401, "Login expired. Try again.");
+  if (!claims.sub) throw new HttpError(401, "Login failed.");
   return claims;
 }
 

@@ -602,7 +602,7 @@ function signInCard(heading, lines){
   var c=card("stack signin");
   c.appendChild(el("h2",null,heading));
   if(lines) c.appendChild(el("p",null,lines));
-  c.appendChild(link("#account","btn wide","Sign in"));
+  c.appendChild(link("#account","btn wide","Log in"));
   return c;
 }
 function statTiles(s){
@@ -853,7 +853,7 @@ function showStats(){
   whenMe(function(){
     rest.textContent="";
     if(!ME){
-      rest.appendChild(signInCard("See where you excel","Sign in to keep your stats on every device and get a weekly read on which parts of the Bible you know best and which to study."));
+      rest.appendChild(signInCard("See where you excel","Log in to keep your stats on every device and get a weekly read on which parts of the Bible you know best and which to study."));
       return;
     }
     rest.appendChild(loading());
@@ -969,7 +969,7 @@ function showGroups(joinCode){
   whenMe(function(){
     b.textContent="";
     if(!ME){
-      b.appendChild(signInCard(pendingJoin?"Sign in to join the group":"Play with your people", "Groups need an account so everyone's scores line up. Sign in to create a group or join one with a code."));
+      b.appendChild(signInCard(pendingJoin?"Log in to join the group":"Play with your people", "Groups need an account so everyone's scores line up. Log in to create a group or join one with a code."));
       return;
     }
     api("GET","/api/groups?today="+DAY).then(function(j){ drawGroups(b,j); }, function(e){ b.appendChild(note(e.message,"err")); });
@@ -1026,7 +1026,7 @@ function showGroup(id){
   var state={tab:"today", day:DAY, month:null};
   var body=el("div","stack"); b.appendChild(body); body.appendChild(loading());
   whenMe(function(){
-    if(!ME){ body.textContent=""; body.appendChild(signInCard("Sign in to see this group")); return; }
+    if(!ME){ body.textContent=""; body.appendChild(signInCard("Log in to see this group")); return; }
     draw();
   });
   function monthRange(d){
@@ -1206,7 +1206,7 @@ function showPracticePlay(packId, lenId){
   whenMe(function(){
     b.textContent="";
     if(L.id!=="short" && !ME){
-      b.appendChild(signInCard("Sign in to play "+L.label,"Short packs are open to everyone. Create a free account to practice "+L.n+" verses at a time and keep your best scores on every device."));
+      b.appendChild(signInCard("Log in to play "+L.label,"Short packs are open to everyone. Create a free account to practice "+L.n+" verses at a time and keep your best scores on every device."));
       b.appendChild(link("#practice-"+pack.id+"-short","btn wide ghost","Play Short · 5 verses"));
       return;
     }
@@ -1344,7 +1344,7 @@ function loadGis(){
   if(gisLoading) return gisLoading;
   gisLoading=new Promise(function(res,rej){
     var s=document.createElement("script"); s.src="https://accounts.google.com/gsi/client"; s.async=true;
-    s.onload=function(){ res(); }; s.onerror=function(){ gisLoading=null; rej(new Error("Couldn't load Google sign-in. Check your connection and try again.")); };
+    s.onload=function(){ res(); }; s.onerror=function(){ gisLoading=null; rej(new Error("Couldn't load Google login. Check your connection and try again.")); };
     document.head.appendChild(s);
   });
   return gisLoading;
@@ -1369,11 +1369,11 @@ function accountOut(b){
   c.appendChild(ul);
   var slot=el("div","gbtn"); c.appendChild(slot);
   var err=el("p","note err"); err.setAttribute("aria-live","polite"); c.appendChild(err);
-  c.appendChild(note("Today's game and your scores on this phone carry over when you sign in."));
+  c.appendChild(note("Today's game and your scores on this phone carry over when you log in."));
   b.appendChild(c); b.appendChild(legal());
   loadGis().then(function(){
     google.accounts.id.initialize({client_id:CLIENT_ID, callback:function(resp){
-      err.textContent="Signing in…";
+      err.textContent="Logging in…";
       api("POST","/api/auth/google",{credential:resp.credential, local:{history:historyList(), stats:{played:stats.played,sum:stats.sum,best:stats.best}}}).then(function(j){
         ME=j.user;
         Object.keys(history).forEach(function(d){ history[d].up=true; }); save("traverse:history",history);
@@ -1390,7 +1390,7 @@ function accountIn(b){
   var who=el("div","who");
   var av=el("div","avatar",(ME.displayName||"?").charAt(0).toUpperCase()); av.setAttribute("aria-hidden","true"); who.appendChild(av);
   var w=el("div","stack tight0"); w.appendChild(el("span","nm",ME.googleName||ME.displayName));
-  w.appendChild(el("span","sub","Signed in with Google"+(ME.email?" · "+ME.email:""))); who.appendChild(w);
+  w.appendChild(el("span","sub","Logged in with Google"+(ME.email?" · "+ME.email:""))); who.appendChild(w);
   c.appendChild(who);
   var nameRow=el("div","namerow"); c.appendChild(nameRow);
   function viewName(){
