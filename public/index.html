@@ -273,6 +273,39 @@ a.btn.small{display:inline-block}
 .namerow form{flex:1}
 .nm2{font-size:16px;font-weight:600}
 .list{padding:0 0 6px}
+/* practice */
+.htitle{display:flex;flex-direction:column;align-items:center;min-width:0}
+.hsub{font-size:13px;color:var(--muted);text-align:center}
+.packcard{display:flex;flex-direction:column;gap:14px;padding:18px 16px}
+.packhead{display:flex;gap:14px;align-items:flex-start}
+.packhead h2{margin:0;font-size:20px}
+.packhead p{margin:0;font-size:14px;line-height:1.4;color:var(--muted)}
+.packmark{flex:none;width:44px;height:44px;border-radius:12px;background:var(--paper);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:26px;line-height:1;color:var(--rubric)}
+.lens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.len{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none}
+.len b{font-size:16px}
+.len .c{font-size:13px;color:var(--muted)}
+.len .bst{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--muted);margin-top:4px}
+.len.played{border-color:color-mix(in srgb,var(--hit) 55%,var(--line));background:color-mix(in srgb,var(--hit) 8%,var(--card))}
+.len.played .bst{color:var(--hit)}
+.len.locked b{color:var(--muted)}
+.pbar{display:grid;gap:6px}
+.pbar span{height:6px;border-radius:3px;background:var(--line)}
+.pbar .now{background:var(--rubric)}.pbar .hit{background:var(--hit)}.pbar .near{background:var(--near)}.pbar .miss{background:var(--miss)}
+.prow{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.prow strong{color:var(--ink)}
+.pv .rule{width:34px;height:3px;background:var(--rubric);margin-bottom:14px}
+.verse.noline::before{display:none}
+.verse.target{font-weight:600}
+.ctx{font-family:var(--verse);font-size:16px;line-height:1.5;color:var(--muted);margin:0}
+.ctx.before{margin-bottom:10px}.ctx.after{margin-top:10px}
+.hintbtn{align-self:flex-start;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:700;font-size:15px}
+.hintbtn .ico{width:auto;color:var(--rubric)}
+.tag{display:inline-block;vertical-align:middle;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--rubric);border:1px solid color-mix(in srgb,var(--rubric) 45%,transparent);padding:2px 6px;border-radius:6px;line-height:1.2}
+.newbest{font-size:13px;font-weight:700;color:var(--hit);background:color-mix(in srgb,var(--hit) 14%,var(--card));padding:5px 10px;border-radius:999px;white-space:nowrap}
+.final .row-between{align-items:center}
+.final .pscore{font-variant-numeric:normal}
+.backlink{align-self:center;font-size:15px;font-weight:600;color:var(--rubric);padding:6px 0}
 </style>
 </head>
 <body>
@@ -497,7 +530,7 @@ function whenMe(fn){ if(meLoaded) fn(); else meWaiters.push(fn); }
 function loadMe(){
   api("GET","/api/me").then(function(j){ ME=j.user; }, function(){ ME=null; }).then(function(){
     meLoaded=true; var w=meWaiters; meWaiters=[]; w.forEach(function(f){f();});
-    uploadHistory();
+    uploadHistory(); uploadPractice();
   });
 }
 function uploadHistory(){
@@ -520,7 +553,8 @@ function icon(name, size){
     plus:'<circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/>',
     share:'<path d="M12 15V3M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
     shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',
-    chev:'<path d="M9 6l6 6-6 6"/>'
+    chev:'<path d="M9 6l6 6-6 6"/>',
+    bulb:'<path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.7v.5h6v-.5c0-.7.3-1.3.8-1.7A6.5 6.5 0 0 0 12 2.5z"/>'
   };
   var s=size||26, span=el("span","ico"); span.setAttribute("aria-hidden","true");
   span.innerHTML='<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+P[name]+'</svg>';
@@ -532,11 +566,12 @@ function star(size, label){
   return span;
 }
 function link(href, cls, text){ var a=el("a",cls,text); a.href=href; return a; }
-function sheet(title, back){
+function sheet(title, back, sub){
   var sc=$("screen"); sc.textContent="";
   var h=el("header","sheet-head");
   if(back) h.appendChild(link(back[0],"back","‹ "+back[1])); else h.appendChild(el("span"));
-  h.appendChild(el("h1",null,title));
+  if(sub){ var ht=el("div","htitle"); ht.appendChild(el("h1",null,title)); ht.appendChild(el("div","hsub",sub)); h.appendChild(ht); }
+  else h.appendChild(el("h1",null,title));
   h.appendChild(link("#","done","Done"));
   sc.appendChild(h);
   var body=el("div","sheet-body stack"); sc.appendChild(body);
@@ -608,13 +643,11 @@ function gameHeader(){
   $("total").parentNode.hidden=false; $("route").hidden=false;
 }
 
-function showGuess(i){
-  drawRoute(i);
-  var st=$("stage"); st.textContent=""; $("route").hidden=false;
-  st.appendChild(verseCard(i));
+// The answer box: book suggestions, a live reading of the guess and the canon strip.
+function guessForm(id, onLock){
   var form=el("form"); form.noValidate=true;
-  var lab=el("label",null,"Where is this verse?"); lab.htmlFor="guess"; form.appendChild(lab);
-  var field=el("div","field"), inp=el("input"); inp.type="text"; inp.id="guess"; inp.name="guess";
+  var lab=el("label",null,"Where is this verse?"); lab.htmlFor=id; form.appendChild(lab);
+  var field=el("div","field"), inp=el("input"); inp.type="text"; inp.id=id; inp.name=id;
   inp.placeholder="Book chapter:verse"; inp.autocomplete="off"; inp.setAttribute("autocapitalize","words");
   inp.setAttribute("autocorrect","off"); inp.spellcheck=false; inp.enterKeyHint="done";
   var go=el("button","btn","Lock in"); go.type="submit"; go.disabled=true;
@@ -622,7 +655,6 @@ function showGuess(i){
   var reading=el("div","reading"); reading.setAttribute("aria-live","polite"); form.appendChild(reading);
   var chips=el("div","chips"); form.appendChild(chips);
   var cn=canon(-1,-1);
-  st.appendChild(form); st.appendChild(cn);
   var cur=null;
   function refresh(){
     var p=parseRef(inp.value); cur=p.ok?p:null; go.disabled=!p.ok;
@@ -646,21 +678,26 @@ function showGuess(i){
     Array.prototype.forEach.call(cn.bars.children,function(b,ix){b.classList.toggle("g",ix===bi2);});
   }
   inp.addEventListener("input",refresh);
-  form.addEventListener("submit",function(e){e.preventDefault(); if(cur) lock({b:cur.b,c:cur.c,v:cur.v});});
-  function lock(g){
+  form.addEventListener("submit",function(e){e.preventDefault(); if(cur) onLock({b:cur.b,c:cur.c,v:cur.v});});
+  return {form:form, canon:cn};
+}
+function showGuess(i){
+  drawRoute(i);
+  var st=$("stage"); st.textContent=""; $("route").hidden=false;
+  st.appendChild(verseCard(i));
+  var gf=guessForm("guess",function(g){
     G.guesses[i]=g; saveGame();
     if(G.guesses.length===3) recordFinished();
     showReveal(i);
-  }
+  });
+  st.appendChild(gf.form); st.appendChild(gf.canon);
 }
 
-function showReveal(i){
-  drawRoute(i);
-  var st=$("stage"); st.textContent=""; $("route").hidden=false;
-  var a=G.picks[i], g=G.guesses[i], j=judge(g,a), pts=points(i,j.acc);
+// The answer card after a guess, and the canon strip with its legend under it.
+function revealCard(kicker, a, g, j, pointsEl, tagEl){
   var c=el("section","card stack");
   var head=el("div");
-  var k=el("p","kicker"); k.appendChild(el("span",null,"Verse "+(i+1)+" of 3"));
+  var k=el("p","kicker"); k.appendChild(el("span",null,kicker)); if(tagEl) k.appendChild(tagEl);
   head.appendChild(k);
   head.appendChild(el("h2","answer",refText(a)));
   head.appendChild(el("p","guessed", g ? "You guessed "+refText(g) : "You skipped this one"));
@@ -672,16 +709,24 @@ function showReveal(i){
     li.appendChild(el("span","how", j.how[ix] || "—")); ul.appendChild(li);
   });
   c.appendChild(ul);
-  var p=el("div","points"); p.appendChild(el("span","big","+"+pts));
-  p.appendChild(el("span","of",j.acc+"% of "+WEIGHTS[i]*100));
-  c.appendChild(p);
-  st.appendChild(c);
-  st.appendChild(canon(g?g.b:-1, a.b));
+  c.appendChild(pointsEl);
+  return c;
+}
+function revealMap(g, a){
   var lg=el("div","legend");
   function key2(color,text){var s=el("span"); var sw=el("i"); sw.style.background=color; s.appendChild(sw); s.appendChild(document.createTextNode(text)); return s;}
   if(g && g.b===a.b) lg.appendChild(key2("var(--hit)","Right book: "+BOOKS[a.b].name));
   else { lg.appendChild(key2("var(--rubric)","Answer: "+BOOKS[a.b].name)); if(g) lg.appendChild(key2("var(--ink)","Your guess: "+BOOKS[g.b].name)); }
-  st.appendChild(lg);
+  return [canon(g?g.b:-1, a.b), lg];
+}
+function showReveal(i){
+  drawRoute(i);
+  var st=$("stage"); st.textContent=""; $("route").hidden=false;
+  var a=G.picks[i], g=G.guesses[i], j=judge(g,a), pts=points(i,j.acc);
+  var p=el("div","points"); p.appendChild(el("span","big","+"+pts));
+  p.appendChild(el("span","of",j.acc+"% of "+WEIGHTS[i]*100));
+  st.appendChild(revealCard("Verse "+(i+1)+" of 3", a, g, j, p));
+  revealMap(g,a).forEach(function(x){ st.appendChild(x); });
   var nx=el("button","btn wide", i<2 ? "Next verse" : (G.mode==="daily" ? "See today's results" : "See your score"));
   nx.addEventListener("click",function(){ i<2 ? showGuess(i+1) : showFinal(); window.scrollTo(0,0); });
   st.appendChild(nx);
@@ -761,7 +806,7 @@ function showMenu(){
   var t=el("span","t-ico","T"); t.setAttribute("aria-hidden","true");
   row("#", t, "Today's Game");
   row("#stats", icon("stats"), "My Stats");
-  var pr=el("div","menu-row off"); pr.appendChild(icon("bible")); pr.appendChild(el("span",null,"Practice")); pr.appendChild(el("span","soon","COMING SOON")); nav.appendChild(pr);
+  row("#practice", icon("bible"), "Practice");
   row("#missed", icon("cal"), "Play Missed Days");
   row("#groups", icon("people"), "Groups");
   var dm=el("div","menu-row"); dm.appendChild(icon("moon"));
@@ -891,9 +936,9 @@ function showMissed(){
     b.appendChild(note("Traverse began on Tuesday, November 24.","center"));
   });
 }
-function lockIcon(){
-  var s=el("span","ico"); s.setAttribute("aria-hidden","true");
-  s.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
+function lockIcon(size){
+  var s=el("span","ico"), z=size||22; s.setAttribute("aria-hidden","true");
+  s.innerHTML='<svg width="'+z+'" height="'+z+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
   return s;
 }
 
@@ -1052,6 +1097,183 @@ function showGroup(id){
   }
 }
 
+/* ---------- practice packs ---------- */
+// Short packs are open to everyone; Medium and Long need an account. A hint costs nothing:
+// it only tags the verse in the results. Practice never touches stats or streaks.
+var PACKS=D.packs||[], LENS=[["short","Short",5],["medium","Medium",10],["long","Long",25]];
+var packBest=load("traverse:packbest")||{}, packUp=load("traverse:packup")||{}, RUN=null;
+function packOf(id){ for(var i=0;i<PACKS.length;i++) if(PACKS[i].id===id) return PACKS[i]; return null; }
+function lenOf(id){ for(var i=0;i<LENS.length;i++) if(LENS[i][0]===id) return {id:LENS[i][0], label:LENS[i][1], n:LENS[i][2], ix:i}; return null; }
+function packVerse(pack, k){ var x=pack.verses[k]; return {b:x[0], c:x[1], v:x[2], text:x[3], prev:x[4], next:x[5]}; }
+function newRun(pack, L){
+  var n=Math.min(L.n, pack.verses.length), order=[];
+  for(var i=0;i<n;i++) order.push(i);
+  for(var j=n-1;j>0;j--){ var k=Math.floor(Math.random()*(j+1)), t=order[j]; order[j]=order[k]; order[k]=t; }
+  return {pack:pack.id, len:L.id, order:order, guesses:[], hints:[]};
+}
+function runAccs(pack){ return RUN.guesses.map(function(g,i){ return judge(g, packVerse(pack, RUN.order[i])).acc; }); }
+function avg(xs){ return xs.length ? Math.round(xs.reduce(function(s,x){return s+x;},0)/xs.length) : 0; }
+function tierOf(acc){ return acc===100 ? "hit" : acc>=50 ? "near" : "miss"; }
+function mergeBests(b){
+  Object.keys(b||{}).forEach(function(k){ if(packBest[k]==null || b[k]>packBest[k]){ packBest[k]=b[k]; packUp[k]=b[k]; } });
+  save("traverse:packbest",packBest); save("traverse:packup",packUp);
+}
+function uploadPractice(){
+  if(!ME) return;
+  var items=Object.keys(packBest).filter(function(k){ return packUp[k]!==packBest[k]; }).map(function(k){ var p=k.split("-"); return {pack:p[0], len:p[1], pct:packBest[k]}; });
+  if(!items.length) return;
+  api("POST","/api/practice",{items:items}).then(function(j){
+    items.forEach(function(it){ packUp[it.pack+"-"+it.len]=it.pct; }); mergeBests(j.bests);
+  }, function(){});
+}
+function finishRun(pack, L){
+  if(RUN.done) return;
+  var key=pack.id+"-"+L.id, prev=packBest[key];
+  RUN.done=true; RUN.pct=avg(runAccs(pack)); RUN.prev=prev==null ? null : prev;
+  if(prev==null || RUN.pct>prev){ packBest[key]=RUN.pct; save("traverse:packbest",packBest); }
+  save("traverse:packrun",RUN);
+  uploadPractice();
+}
+
+function showPractice(){
+  var b=sheet("Practice",["#menu","Menu"]);
+  b.appendChild(loading());
+  whenMe(function(){
+    function draw(){
+      b.textContent="";
+      b.appendChild(note("Sharpen up on the verses people quote most. Practice never counts toward your stats or streak."));
+      PACKS.forEach(function(p){
+        var c=card("packcard");
+        var hd=el("div","packhead"), mk=el("span","packmark",p.mark); mk.setAttribute("aria-hidden","true"); hd.appendChild(mk);
+        var tx=el("div","stack tight0"); tx.appendChild(el("h2",null,p.name)); tx.appendChild(el("p",null,p.blurb)); hd.appendChild(tx);
+        c.appendChild(hd);
+        var g=el("div","lens");
+        LENS.forEach(function(L){
+          var locked=!ME && L[0]!=="short", best=packBest[p.id+"-"+L[0]];
+          var a=link("#practice-"+p.id+"-"+L[0],"len"+(locked?" locked":best!=null?" played":""));
+          a.appendChild(el("b",null,L[1])); a.appendChild(el("span","c",L[2]+" verses"));
+          var bs=el("span","bst");
+          if(locked){ bs.appendChild(lockIcon(13)); bs.appendChild(document.createTextNode("Account")); }
+          else bs.textContent = best!=null ? "Best "+best+"%" : "Not played";
+          a.appendChild(bs);
+          a.setAttribute("aria-label", p.name+", "+L[1]+", "+L[2]+" verses, "+(locked?"needs an account":best!=null?"best "+best+"%":"not played yet"));
+          g.appendChild(a);
+        });
+        c.appendChild(g); b.appendChild(c);
+      });
+      if(!ME){
+        var lc=el("section","lockcard stack tight");
+        var h=el("div","lockhead"); h.appendChild(lockIcon()); h.appendChild(el("h2",null,"Unlock Medium and Long")); lc.appendChild(h);
+        lc.appendChild(el("p",null,"Create a free account to practice 10 or 25 verses at a time. Your best scores come with you to every device."));
+        lc.appendChild(link("#account","lockbtn","Create an account"));
+        var lp=el("p","lockalt","Already have one? "); lp.appendChild(link("#account",null,"Log in")); lc.appendChild(lp);
+        b.appendChild(lc);
+      }
+      b.appendChild(note("More packs coming soon","center"));
+    }
+    draw();
+    if(ME){
+      uploadPractice();
+      api("GET","/api/practice").then(function(j){ mergeBests(j.bests); if(location.hash==="#practice") draw(); }, function(){});
+    }
+  });
+}
+function showPracticePlay(packId, lenId){
+  var pack=packOf(packId), L=lenOf(lenId);
+  if(!pack || !L){ location.replace("#practice"); return; }
+  var b=sheet(pack.name,["#practice","Practice"],L.label+" · "+L.n+" verses");
+  b.appendChild(loading());
+  whenMe(function(){
+    b.textContent="";
+    if(L.id!=="short" && !ME){
+      b.appendChild(signInCard("Sign in to play "+L.label,"Short packs are open to everyone. Create a free account to practice "+L.n+" verses at a time and keep your best scores on every device."));
+      b.appendChild(link("#practice-"+pack.id+"-short","btn wide ghost","Play Short · 5 verses"));
+      return;
+    }
+    var saved=load("traverse:packrun");
+    RUN = (saved && saved.pack===pack.id && saved.len===L.id && saved.order && saved.guesses.length<saved.order.length) ? saved : newRun(pack,L);
+    save("traverse:packrun",RUN);
+    practiceGuess(b,pack,L);
+  });
+}
+function practiceProgress(pack, i){
+  var n=RUN.order.length, accs=runAccs(pack), wrap=el("div","stack tight");
+  var bar=el("div","pbar"); bar.setAttribute("aria-hidden","true");
+  bar.style.gridTemplateColumns="repeat("+n+",minmax(0,1fr))"; if(n>10) bar.style.gap="3px";
+  for(var k=0;k<n;k++) bar.appendChild(el("span", k<accs.length ? tierOf(accs[k]) : k===i ? "now" : null));
+  var row=el("div","prow"); row.appendChild(el("span",null,"Verse "+(i+1)+" of "+n));
+  if(accs.length){ var s=el("span",null,"So far "); s.appendChild(el("strong",null,avg(accs)+"%")); row.appendChild(s); }
+  wrap.appendChild(bar); wrap.appendChild(row);
+  return wrap;
+}
+function practiceVerse(a, hinted){
+  var c=el("section","card pv");
+  c.appendChild(el("div","rule"));
+  if(hinted && a.prev) c.appendChild(el("p","ctx before",a.prev));
+  c.appendChild(el("p","verse noline"+(hinted?" target":""),a.text));
+  if(hinted && a.next) c.appendChild(el("p","ctx after",a.next));
+  return c;
+}
+function practiceGuess(b, pack, L){
+  var i=RUN.guesses.length, n=RUN.order.length, a=packVerse(pack,RUN.order[i]);
+  b.textContent="";
+  b.appendChild(practiceProgress(pack,i));
+  var vc=practiceVerse(a,!!RUN.hints[i]); b.appendChild(vc);
+  var gf=guessForm("pguess",function(g){
+    RUN.guesses[i]=g; save("traverse:packrun",RUN);
+    if(RUN.guesses.length===n) finishRun(pack,L);
+    practiceReveal(b,pack,L,i); window.scrollTo(0,0);
+  });
+  b.appendChild(gf.form);
+  if(!RUN.hints[i] && (a.prev || a.next)){
+    var hb=el("button","hintbtn"); hb.type="button"; hb.appendChild(icon("bulb",18)); hb.appendChild(document.createTextNode("Give me a hint"));
+    hb.addEventListener("click",function(){
+      RUN.hints[i]=true; save("traverse:packrun",RUN);
+      var nv=practiceVerse(a,true); b.replaceChild(nv,vc); vc=nv; b.removeChild(hb);
+    });
+    b.appendChild(hb);
+  }
+  b.appendChild(gf.canon);
+}
+function practiceReveal(b, pack, L, i){
+  var n=RUN.order.length, a=packVerse(pack,RUN.order[i]), g=RUN.guesses[i], j=judge(g,a);
+  b.textContent="";
+  b.appendChild(practiceProgress(pack,i));
+  var p=el("div","points"); p.appendChild(el("span","big",j.acc+"%")); p.appendChild(el("span","of","accuracy"));
+  b.appendChild(revealCard("Verse "+(i+1)+" of "+n, a, g, j, p, RUN.hints[i] ? el("span","tag","Hint") : null));
+  revealMap(g,a).forEach(function(x){ b.appendChild(x); });
+  var nx=el("button","btn wide", i<n-1 ? "Next verse" : "See your score"); nx.type="button";
+  nx.addEventListener("click",function(){ i<n-1 ? practiceGuess(b,pack,L) : practiceResults(b,pack,L); window.scrollTo(0,0); });
+  b.appendChild(nx);
+}
+function practiceResults(b, pack, L){
+  var n=RUN.order.length, pct=RUN.pct!=null ? RUN.pct : avg(runAccs(pack)), hints=RUN.hints.filter(Boolean).length;
+  b.textContent="";
+  var c=card("stack final");
+  var top=el("div","row-between"); top.appendChild(el("div","score pscore",pct+"%"));
+  if(RUN.prev!=null && pct>RUN.prev) top.appendChild(el("span","newbest","New best"));
+  c.appendChild(top);
+  c.appendChild(note("Average accuracy across "+n+" verses, "+(hints ? plural(hints,"hint")+" used" : "no hints")));
+  var ul=el("ul","recap");
+  RUN.order.forEach(function(k,ix){
+    var a=packVerse(pack,k), g=RUN.guesses[ix], j=judge(g,a);
+    var li=el("li"), pp=el("span","pips"); pp.setAttribute("aria-hidden","true");
+    j.tiers.forEach(function(t){ pp.appendChild(el("span","pip "+t)); });
+    var rf=el("span","ref",refText(a));
+    if(RUN.hints[ix]){ rf.appendChild(document.createTextNode(" ")); rf.appendChild(el("span","tag","Hint")); }
+    li.appendChild(pp); li.appendChild(rf); li.appendChild(el("span","p",j.acc+"%"));
+    li.appendChild(el("span","g", g ? "Guessed "+refText(g)+" · "+j.note : "Skipped"));
+    ul.appendChild(li);
+  });
+  c.appendChild(ul); b.appendChild(c);
+  var again=el("button","btn wide","Play again"); again.type="button";
+  again.addEventListener("click",function(){ RUN=newRun(pack,L); save("traverse:packrun",RUN); practiceGuess(b,pack,L); window.scrollTo(0,0); });
+  b.appendChild(again);
+  var up=LENS[L.ix+1];
+  if(up) b.appendChild(link("#practice-"+pack.id+"-"+up[0],"btn wide ghost","Try "+up[1]+" · "+up[2]+" verses"));
+  b.appendChild(link("#practice","backlink","Back to practice"));
+}
+
 /* ---------- account ---------- */
 var CLIENT_ID="382889257845-hlairhdh8tkmkgresketelj5b2cq95sk.apps.googleusercontent.com";
 var gisLoading=null, justSignedIn=null;
@@ -1080,7 +1302,7 @@ function accountOut(b){
   var t=el("div","t-big","T"); t.setAttribute("aria-hidden","true"); c.appendChild(t);
   c.appendChild(el("h2",null,"Create an account or log in"));
   var ul=el("ul","perks");
-  ["Keep your stats and streak on every device","Create and join groups","See where you excel and what to study"].forEach(function(x){ ul.appendChild(el("li",null,x)); });
+  ["Keep your stats and streak on every device","Create and join groups","See where you excel and what to study","Unlock longer practice packs and every missed day"].forEach(function(x){ ul.appendChild(el("li",null,x)); });
   c.appendChild(ul);
   var slot=el("div","gbtn"); c.appendChild(slot);
   var err=el("p","note err"); err.setAttribute("aria-live","polite"); c.appendChild(err);
@@ -1092,6 +1314,7 @@ function accountOut(b){
       api("POST","/api/auth/google",{credential:resp.credential, local:{history:historyList(), stats:{played:stats.played,sum:stats.sum,best:stats.best}}}).then(function(j){
         ME=j.user;
         Object.keys(history).forEach(function(d){ history[d].up=true; }); save("traverse:history",history);
+        uploadPractice();
         justSignedIn = j.isNew ? (j.suggestedName||"") : null;
         if(pendingJoin) location.hash="#join-"+pendingJoin; else route();
       }, function(e){ err.textContent=e.message; });
@@ -1137,7 +1360,7 @@ function accountIn(b){
   lo.addEventListener("click",function(){ api("POST","/api/auth/logout").then(function(){ ME=null; try{ google.accounts.id.disableAutoSelect(); }catch(e){} route(); }, function(e){ lo.textContent=e.message; }); });
   var del=el("button","btn wide danger","Delete account"); del.type="button";
   confirmButton(del,"Delete account","Tap again to delete everything",function(){
-    api("DELETE","/api/me").then(function(){ ME=null; Object.keys(history).forEach(function(k){ delete history[k].up; }); save("traverse:history",history); route(); }, function(e){ del.textContent=e.message; });
+    api("DELETE","/api/me").then(function(){ ME=null; Object.keys(history).forEach(function(k){ delete history[k].up; }); save("traverse:history",history); packUp={}; save("traverse:packup",packUp); route(); }, function(e){ del.textContent=e.message; });
   });
   d.appendChild(lo); d.appendChild(del);
   d.appendChild(note("Deleting your account permanently removes your scores, stats and group memberships. It can't be undone."));
@@ -1165,6 +1388,8 @@ function route(){
   else if((m=h.match(/^join-([A-Za-z0-9]{4,8})$/))) showGroups(m[1].toUpperCase());
   else if((m=h.match(/^group-(\d+)$/))) showGroup(+m[1]);
   else if(h==="account") showAccount();
+  else if(h==="practice") showPractice();
+  else if((m=h.match(/^practice-([a-z]+)-(short|medium|long)$/))) showPracticePlay(m[1],m[2]);
   else { $("gameview").hidden=false; $("screen").hidden=true; startGame(dailyGame()); }
   window.scrollTo(0,0);
 }

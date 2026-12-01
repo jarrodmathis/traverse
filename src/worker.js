@@ -1,4 +1,4 @@
-// Traverse server: Google sign-in, saved results, stats and weekly insights, groups.
+// Traverse server: Google sign-in, saved results, stats and weekly insights, groups, practice bests.
 // Everything outside /api/ is served from ./public by the assets binding.
 
 const BOOKS = ["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth","1 Samuel","2 Samuel","1 Kings","2 Kings","1 Chronicles","2 Chronicles","Ezra","Nehemiah","Esther","Job","Psalms","Proverbs","Ecclesiastes","Song of Solomon","Isaiah","Jeremiah","Lamentations","Ezekiel","Daniel","Hosea","Joel","Amos","Obadiah","Jonah","Micah","Nahum","Habakkuk","Zephaniah","Haggai","Zechariah","Malachi","Matthew","Mark","Luke","John","Acts","Romans","1 Corinthians","2 Corinthians","Galatians","Ephesians","Philippians","Colossians","1 Thessalonians","2 Thessalonians","1 Timothy","2 Timothy","Titus","Philemon","Hebrews","James","1 Peter","2 Peter","1 John","2 John","3 John","Jude","Revelation"];
@@ -74,6 +74,8 @@ async function api(request, env, url) {
     await saveResults(db, user.id, [body]);
     return json({ ok: true });
   }
+  if (path === "/api/practice" && method === "GET") return json(await practiceBests(db, user.id));
+  if (path === "/api/practice" && method === "POST") { await savePractice(db, user.id, body.items); return json(await practiceBests(db, user.id)); }
   if (path === "/api/stats" && method === "GET") return json(await stats(db, user, dayParam(url.searchParams.get("today"))));
   if (path === "/api/groups" && method === "GET") return json(await myGroups(db, user, dayParam(url.searchParams.get("today"))));
   if (path === "/api/groups" && method === "POST") return json(await createGroup(db, user, body));
@@ -184,10 +186,35 @@ async function deleteUser(db, uid) {
   stmts.push(
     db.prepare("DELETE FROM group_members WHERE user_id = ?").bind(uid),
     db.prepare("DELETE FROM results WHERE user_id = ?").bind(uid),
+    db.prepare("DELETE FROM practice WHERE user_id = ?").bind(uid),
     db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(uid),
     db.prepare("DELETE FROM users WHERE id = ?").bind(uid)
   );
   await db.batch(stmts);
+}
+
+/* ---------- practice packs ---------- */
+
+const PACKS = ["foundations", "advent", "epistles"];
+const LENGTHS = ["short", "medium", "long"];
+async function practiceBests(db, uid) {
+  const rows = await db.prepare("SELECT pack, len, best FROM practice WHERE user_id = ?").bind(uid).all();
+  const bests = {};
+  for (const r of rows.results) bests[r.pack + "-" + r.len] = r.best;
+  return { bests };
+}
+async function savePractice(db, uid, items) {
+  const stmts = [];
+  for (const it of (Array.isArray(items) ? items : []).slice(0, 20)) {
+    if (!it || typeof it !== "object") continue;
+    const pct = parseInt(it.pct, 10);
+    if (!PACKS.includes(it.pack) || !LENGTHS.includes(it.len) || !Number.isFinite(pct) || pct < 0 || pct > 100) continue;
+    stmts.push(db.prepare(
+      "INSERT INTO practice (user_id, pack, len, best, updated_at) VALUES (?, ?, ?, ?, ?) " +
+      "ON CONFLICT (user_id, pack, len) DO UPDATE SET best = MAX(best, excluded.best), updated_at = excluded.updated_at"
+    ).bind(uid, it.pack, it.len, pct, now()));
+  }
+  if (stmts.length) await db.batch(stmts);
 }
 
 /* ---------- results and stats ---------- */
