@@ -1100,7 +1100,9 @@ function showGroup(id){
 /* ---------- practice packs ---------- */
 // Short packs are open to everyone; Medium and Long need an account. A hint costs nothing:
 // it only tags the verse in the results. Practice never touches stats or streaks.
-var PACKS=D.packs||[], LENS=[["short","Short",5],["medium","Medium",10],["long","Long",25]];
+function isoToday(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+// A pack with an end date disappears on that date, in the player's own time zone.
+var PACKS=(D.packs||[]).filter(function(p){ return !p.ends || isoToday()<p.ends; }), LENS=[["short","Short",5],["medium","Medium",10],["long","Long",25]];
 var packBest=load("traverse:packbest")||{}, packUp=load("traverse:packup")||{}, RUN=null;
 function packOf(id){ for(var i=0;i<PACKS.length;i++) if(PACKS[i].id===id) return PACKS[i]; return null; }
 function lenOf(id){ for(var i=0;i<LENS.length;i++) if(LENS[i][0]===id) return {id:LENS[i][0], label:LENS[i][1], n:LENS[i][2], ix:i}; return null; }
@@ -1141,7 +1143,7 @@ function showPractice(){
   whenMe(function(){
     function draw(){
       b.textContent="";
-      b.appendChild(note("Sharpen up on the verses people quote most. Practice never counts toward your stats or streak."));
+      b.appendChild(note("Improve your Scripture navigational skills. Practice never counts toward your stats or streak."));
       PACKS.forEach(function(p){
         var c=card("packcard");
         var hd=el("div","packhead"), mk=el("span","packmark",p.mark); mk.setAttribute("aria-hidden","true"); hd.appendChild(mk);

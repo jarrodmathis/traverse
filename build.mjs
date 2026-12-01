@@ -42,7 +42,7 @@ function body(i) {
 }
 const near = (i, j) => (all[j] && all[j][0] === all[i][0] && all[j][1] === all[i][1] ? body(j) : "");
 const packs = JSON.parse(await readFile(new URL("./packs.json", import.meta.url), "utf8")).map((p) => ({
-  id: p.id, name: p.name, mark: p.mark, blurb: p.blurb,
+  id: p.id, name: p.name, mark: p.mark, blurb: p.blurb, ends: p.ends || null,
   verses: p.refs.map((r) => { const i = find(r); return [all[i][0], all[i][1], all[i][2], body(i), near(i, i - 1), near(i, i + 1)]; }),
 }));
 
