@@ -1295,8 +1295,8 @@ function practiceResults(b, pack, L){
 }
 
 /* ---------- practice launch pop-up ---------- */
-// Runs on the game screen for the 24 hours after Practice goes live, once per device.
-var PROMO={key:"traverse:promo-practice", until:Date.parse("2026-12-02T20:30:00Z")};
+// Runs on the game screen for the 24 hours after Practice goes live (midnight Central, Dec 2 2026), once per device.
+var PROMO={key:"traverse:promo-practice", until:Date.parse("2026-12-03T06:00:00Z")};
 function maybePromo(){
   var seen=load(PROMO.key);
   if(seen || Date.now()>=PROMO.until || !PACKS.length || document.querySelector(".promo")) return;
