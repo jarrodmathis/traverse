@@ -1354,7 +1354,8 @@ function hsPlatform(){
 }
 function fillHomeScreen(played){
   var slot=$("hsslot");
-  if(!slot || slot.firstChild || (played||0)<3 || standalone() || load("traverse:hs")) return;
+  var force=/[?&]hs=1/.test(location.search); // test switch: shows the card whatever the game count or an earlier close
+  if(!slot || slot.firstChild || standalone() || (!force && ((played||0)<3 || load("traverse:hs")))) return;
   var p=hsPlatform();
   if(!p || (p==="android" && !installEvt)) return;
   var c=card("hscard"); c.setAttribute("aria-labelledby","hstitle");
