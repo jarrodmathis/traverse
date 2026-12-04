@@ -370,7 +370,7 @@ a.btn.small{display:inline-block}
   <p>Three verses a day, each harder than the last. Type where you think each one is found, such as <strong>John 3:16</strong>, <strong>1 Cor 13</strong> or just <strong>Psalms</strong>.</p>
   <ul>
     <li><strong>Testament</strong> right: 10% of the verse's points</li>
-    <li><strong>Book</strong> right: 50%. A nearby book, or one in the same family (like two of Paul's letters), earns up to 35%</li>
+    <li><strong>Book</strong> right: 50%. A nearby book, or one in the same section as in My Stats (like two Epistles), earns up to 35%</li>
     <li><strong>Parallel passage</strong> (the same words or moment in another book, like another Gospel): 60%</li>
     <li><strong>Chapter</strong> right: 80%. Close chapters earn partial credit</li>
     <li><strong>Verse</strong> exact: 100%. Close verses earn up to 98%</li>
@@ -448,23 +448,29 @@ function refText(r){
 /* ---------- scoring ---------- */
 function plural(n,w){return n+" "+w+(n===1?"":"s");}
 // A wrong book still earns the best of: how close it sits in Bible order (same testament only),
-// the same family of books (35%), apocalyptic books across the testaments (25%),
-// or a parallel passage, the same words or moment told elsewhere (60%).
-var FAMILY=(function(){
-  var f=[]; [["the Torah",0,4],["the history books",5,16],["wisdom and poetry",17,21],["the major prophets",22,26],["the minor prophets",27,38],
-   ["the Gospels and Acts",39,43],["Paul's letters",44,56],["the general letters",57,64],["Revelation",65,65]].forEach(function(x){ for(var b=x[1];b<=x[2];b++) f[b]=x[0]; });
-  return f;
-})();
+// the same section of the Bible as My Stats uses (35%), or a parallel passage, the same words
+// or moment told elsewhere (60%).
+// Sections match genreOf() in src/worker.js: Daniel 1-6 is Prophecy, 7-12 Apocalyptic; Jonah is Narrative.
+var SECTIONS=["Narrative","Wisdom","Poetry","Prophecy","Apocalyptic","Gospels","Epistles"];
+function sectionsOf(b,c){
+  if(b===26) return c==null ? [3,4] : [c>=7?4:3]; // a book-only Daniel guess could be either
+  if(b===65) return [4];
+  if(b>=39 && b<=43) return [5];
+  if(b>=44) return [6];
+  if(b===17 || b===19 || b===20) return [1];
+  if(b===18 || b===21 || b===24) return [2];
+  if(b===31) return [0];
+  return [b>=22 ? 3 : 0];
+}
 var PAR=D.par||{};
-function apocalyptic(b,c){ return b===65 || (b===26 && (c==null || c>=7)); }
 function wrongBook(g, a, t, sameT){
   var best={acc:0, tier:"miss", how:"", note:"wrong testament"};
   if(sameT){
     var d=Math.abs(g.b-a.b), prox=Math.max(0,1-(d-1)/10);
     best={acc:10+Math.round(20*prox), tier:prox>0?"near":"miss", how:plural(d,"book")+" off", note:plural(d,"book")+" off"};
   }
-  if(sameT && FAMILY[g.b]===FAMILY[a.b] && best.acc<35) best={acc:35, tier:"near", how:"same family: "+FAMILY[a.b], note:"same family"};
-  if(apocalyptic(a.b,a.c) && apocalyptic(g.b,g.c) && best.acc<25) best={acc:25, tier:"near", how:"also apocalyptic", note:"also apocalyptic"};
+  var sa=sectionsOf(a.b,a.c)[0];
+  if(sectionsOf(g.b,g.c).indexOf(sa)>=0 && best.acc<35) best={acc:35, tier:"near", how:"same section: "+SECTIONS[sa], note:"same section"};
   var ps=PAR[a.b+":"+a.c+":"+a.v]||[];
   for(var i=0; g.c!=null && i<ps.length; i++){
     var p=ps[i];
