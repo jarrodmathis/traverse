@@ -10,6 +10,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Traverse">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 @font-face{font-family:"Figtree";src:url("/fonts/figtree.woff2") format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"Literata";src:url("/fonts/literata.woff2") format("woff2");font-weight:400 500;font-display:swap}
@@ -306,6 +308,20 @@ a.btn.small{display:inline-block}
 .final .row-between{align-items:center}
 .final .pscore{font-variant-numeric:normal}
 .backlink{align-self:center;font-size:15px;font-weight:600;color:var(--rubric);padding:6px 0}
+/* add to home screen */
+.hscard{position:relative;display:flex;flex-direction:column;gap:14px;padding:18px}
+.hshead{display:flex;gap:12px;align-items:center;padding-right:26px}
+.hsicon{flex:none;width:48px;height:48px;border-radius:12px;background:var(--paper);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:34px;line-height:1;color:var(--rubric)}
+.hshead h2{margin:0;font-size:16px;line-height:1.3}
+.hshead p{margin:0;font-size:14px;color:var(--muted)}
+.hsx{position:absolute;top:4px;right:4px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--muted)}
+.hssteps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.hssteps li{display:flex;align-items:center;gap:10px}
+.hssteps .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--paper);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.hssteps svg{vertical-align:-4px;margin:0 2px}
+.hsnote{margin:0;font-size:14px;color:var(--muted);background:var(--me);border-radius:10px;padding:10px 12px}
+.hsnote a{color:var(--rubric);font-weight:700}
+.hsbtns{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
 /* practice launch pop-up: a bottom sheet the width of the game column */
 .promo{position:fixed;inset:0;z-index:50;background:rgba(12,16,10,.5);display:flex;align-items:flex-end;justify-content:center;animation:fadein .2s ease backwards}
 .promo-sheet{width:100%;max-width:480px;box-sizing:border-box;background:var(--card);color:var(--ink);border-radius:24px 24px 0 0;padding:10px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:sheetup .3s cubic-bezier(.2,.8,.2,1) backwards;transition:transform .2s ease;outline:none}
@@ -354,7 +370,8 @@ a.btn.small{display:inline-block}
   <p>Three verses a day, each harder than the last. Type where you think each one is found, such as <strong>John 3:16</strong>, <strong>1 Cor 13</strong> or just <strong>Psalms</strong>.</p>
   <ul>
     <li><strong>Testament</strong> right: 10% of the verse's points</li>
-    <li><strong>Book</strong> right: 50%. A near-miss book earns up to 30%</li>
+    <li><strong>Book</strong> right: 50%. A nearby book, or one in the same family (like two of Paul's letters), earns up to 35%</li>
+    <li><strong>Parallel passage</strong> (the same words or moment in another book, like another Gospel): 60%</li>
     <li><strong>Chapter</strong> right: 80%. Close chapters earn partial credit</li>
     <li><strong>Verse</strong> exact: 100%. Close verses earn up to 98%</li>
   </ul>
@@ -430,17 +447,39 @@ function refText(r){
 
 /* ---------- scoring ---------- */
 function plural(n,w){return n+" "+w+(n===1?"":"s");}
+// A wrong book still earns the best of: how close it sits in Bible order (same testament only),
+// the same family of books (35%), apocalyptic books across the testaments (25%),
+// or a parallel passage, the same words or moment told elsewhere (60%).
+var FAMILY=(function(){
+  var f=[]; [["the Torah",0,4],["the history books",5,16],["wisdom and poetry",17,21],["the major prophets",22,26],["the minor prophets",27,38],
+   ["the Gospels and Acts",39,43],["Paul's letters",44,56],["the general letters",57,64],["Revelation",65,65]].forEach(function(x){ for(var b=x[1];b<=x[2];b++) f[b]=x[0]; });
+  return f;
+})();
+var PAR=D.par||{};
+function apocalyptic(b,c){ return b===65 || (b===26 && (c==null || c>=7)); }
+function wrongBook(g, a, t, sameT){
+  var best={acc:0, tier:"miss", how:"", note:"wrong testament"};
+  if(sameT){
+    var d=Math.abs(g.b-a.b), prox=Math.max(0,1-(d-1)/10);
+    best={acc:10+Math.round(20*prox), tier:prox>0?"near":"miss", how:plural(d,"book")+" off", note:plural(d,"book")+" off"};
+  }
+  if(sameT && FAMILY[g.b]===FAMILY[a.b] && best.acc<35) best={acc:35, tier:"near", how:"same family: "+FAMILY[a.b], note:"same family"};
+  if(apocalyptic(a.b,a.c) && apocalyptic(g.b,g.c) && best.acc<25) best={acc:25, tier:"near", how:"also apocalyptic", note:"also apocalyptic"};
+  var ps=PAR[a.b+":"+a.c+":"+a.v]||[];
+  for(var i=0; g.c!=null && i<ps.length; i++){
+    var p=ps[i];
+    if(p[0]===g.b && p[1]===g.c && (g.v==null || Math.abs(g.v-p[2])<=2)){ best={acc:60, tier:"near", how:"parallel passage", note:"parallel passage"}; break; }
+  }
+  t.acc=best.acc; t.tiers[1]=best.tier; t.how[1]=best.how; t.note=best.note;
+  return t;
+}
 function judge(g, a){
   var t={acc:0, tiers:["miss","miss","miss","miss"], how:["","","",""], note:"skipped"};
   if(!g) return t;
   var sameT = (g.b<39)===(a.b<39);
-  if(!sameT){ t.how[0]="wrong testament"; t.note="wrong testament"; return t; }
+  if(!sameT){ t.how[0]="wrong testament"; return wrongBook(g,a,t,false); }
   t.tiers[0]="hit"; t.how[0]= a.b<39 ? "Old Testament" : "New Testament";
-  if(g.b!==a.b){
-    var d=Math.abs(g.b-a.b), prox=Math.max(0,1-(d-1)/10);
-    t.acc = 10+Math.round(20*prox); t.tiers[1]= prox>0?"near":"miss";
-    t.how[1]=plural(d,"book")+" off"; t.note=t.how[1]; return t;
-  }
+  if(g.b!==a.b) return wrongBook(g,a,t,true);
   t.tiers[1]="hit"; t.how[1]=BOOKS[a.b].name;
   if(g.c==null){ t.acc=50; t.tiers[2]=t.tiers[3]="none"; t.how[2]=t.how[3]="no guess"; t.note="right book"; return t; }
   if(g.c!==a.c){
@@ -802,8 +841,12 @@ function showFinal(){
   share.appendChild(btn); share.appendChild(chk); share.appendChild(box);
   st.appendChild(share);
 
+  var hs=el("div"); hs.id="hsslot"; st.appendChild(hs); fillHomeScreen(stats.played);
   var tiles=el("div"); tiles.appendChild(statTiles(localStats())); st.appendChild(tiles);
-  whenMe(function(){ if(ME) api("GET","/api/stats?today="+DAY).then(function(s){ tiles.textContent=""; tiles.appendChild(statTiles(s)); }, function(){}); });
+  whenMe(function(){
+    fillHomeScreen(stats.played);
+    if(ME) api("GET","/api/stats?today="+DAY).then(function(s){ tiles.textContent=""; tiles.appendChild(statTiles(s)); fillHomeScreen(s.played); }, function(){});
+  });
   var nx=el("p","next"); st.appendChild(nx);
   function tick(){var n=new Date(), m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1), s=Math.max(0,Math.floor((m-n)/1000));
     nx.textContent="Three new verses in "+Math.floor(s/3600)+"h "+String(Math.floor(s%3600/60)).padStart(2,"0")+"m";}
@@ -1292,6 +1335,56 @@ function practiceResults(b, pack, L){
   var up=LENS[L.ix+1];
   if(up) b.appendChild(link("#practice-"+pack.id+"-"+up[0],"btn wide ghost","Try "+up[1]+" · "+up[2]+" verses"));
   b.appendChild(link("#practice","backlink","Back to practice"));
+}
+
+/* ---------- add to home screen ---------- */
+// From a player's third game, the results screen offers to put Traverse on their home screen:
+// one button where the browser allows it (Chrome on Android), the two taps on iPhone, where a site
+// can't add itself. Never inside the home screen app, and gone for good once closed.
+var installEvt=null;
+window.addEventListener("beforeinstallprompt",function(e){ e.preventDefault(); installEvt=e; fillHomeScreen(stats.played); });
+window.addEventListener("appinstalled",function(){ save("traverse:hs",1); var c=$("hsslot"); if(c) c.textContent=""; });
+function standalone(){ try{ return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone===true; }catch(e){ return false; } }
+function hsPlatform(){
+  var ua=navigator.userAgent||"";
+  if(/FBAN|FBAV|Instagram|Line\/|GSA\//.test(ua)) return null; // apps' own browsers can't add to the home screen
+  if(/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints>1)) return "ios";
+  if(/Android/.test(ua)) return "android";
+  return null;
+}
+function fillHomeScreen(played){
+  var slot=$("hsslot");
+  if(!slot || slot.firstChild || (played||0)<3 || standalone() || load("traverse:hs")) return;
+  var p=hsPlatform();
+  if(!p || (p==="android" && !installEvt)) return;
+  var c=card("hscard"); c.setAttribute("aria-labelledby","hstitle");
+  var hd=el("div","hshead"), ic=el("span","hsicon","T"); ic.setAttribute("aria-hidden","true"); hd.appendChild(ic);
+  var tx=el("div"); tx.style.flex="1"; var h=el("h2",null,"Play from your home screen"); h.id="hstitle"; tx.appendChild(h);
+  tx.appendChild(el("p",null,"Tomorrow\u2019s verses, one tap away.")); hd.appendChild(tx);
+  var x=el("button","hsx"); x.type="button"; x.setAttribute("aria-label","Not now");
+  x.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  hd.appendChild(x); c.appendChild(hd);
+  function close(){ save("traverse:hs",1); slot.textContent=""; }
+  x.addEventListener("click",close);
+  if(p==="ios"){
+    var ol=el("ol","hssteps");
+    var l1=el("li"); l1.appendChild(el("span","n","1")); var t1=el("span"); t1.innerHTML='Tap <svg width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="#2f6fd6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 13V2M5 5.5 9 1.5l4 4"/><path d="M5.5 8H3.5a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 3.5 18h11a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 14.5 8h-2"/></svg> <b>Share</b> in your browser'; l1.appendChild(t1); ol.appendChild(l1);
+    var l2=el("li"); l2.appendChild(el("span","n","2")); var t2=el("span"); t2.innerHTML='Choose <b>Add to Home Screen</b>'; l2.appendChild(t2); ol.appendChild(l2);
+    c.appendChild(ol);
+    if(!ME){
+      var nt=el("p","hsnote","The home screen app starts fresh. "); nt.appendChild(link("#account",null,"Log in"));
+      nt.appendChild(document.createTextNode(" first so your streak and stats come with you.")); c.appendChild(nt);
+    }
+  } else {
+    var bs=el("div","hsbtns"), no=el("button","btn ghost","Not now"), add=el("button","btn","Add to home screen");
+    no.type=add.type="button"; bs.appendChild(no); bs.appendChild(add); c.appendChild(bs);
+    no.addEventListener("click",close);
+    add.addEventListener("click",function(){
+      var e=installEvt; if(!e) return; installEvt=null;
+      e.prompt(); e.userChoice.then(function(r){ if(r && r.outcome==="accepted") close(); else slot.textContent=""; }, function(){ slot.textContent=""; });
+    });
+  }
+  slot.appendChild(c);
 }
 
 /* ---------- practice launch pop-up ---------- */

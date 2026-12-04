@@ -46,10 +46,15 @@ const packs = JSON.parse(await readFile(new URL("./packs.json", import.meta.url)
   verses: p.refs.map((r) => { const i = find(r); return [all[i][0], all[i][1], all[i][2], body(i), near(i, i - 1), near(i, i + 1)]; }),
 }));
 
+// Parallel passages for every possible answer (made from OpenBible cross-references and shared wording):
+// "b:c:v" of the answer -> [[b, c, v], ...] in other books. A guess that lands on one earns 60%.
+const par = JSON.parse(await readFile(new URL("./parallels.json", import.meta.url), "utf8"));
+
 const data = {
   books: struct,
   pools: [pools.easy, pools.medium, pools.hard, pools.easy2, ...pools.r2, ...pools.r3].map((p) => p.map((i) => all[i])),
   packs,
+  par,
 };
 await writeFile(new URL("./public/data.js", import.meta.url), "window.TV_DATA=" + JSON.stringify(data) + ";");
 console.log("Wrote public/data.js with", data.pools.map((p) => p.length).join(" + "), "verses and packs",
