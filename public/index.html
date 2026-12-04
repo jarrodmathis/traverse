@@ -370,7 +370,7 @@ a.btn.small{display:inline-block}
   <p>Three verses a day, each harder than the last. Type where you think each one is found, such as <strong>John 3:16</strong>, <strong>1 Cor 13</strong> or just <strong>Psalms</strong>.</p>
   <ul>
     <li><strong>Testament</strong> right: 10% of the verse's points</li>
-    <li><strong>Book</strong> right: 50%. A nearby book, or one in the same section as in My Stats (like two Epistles), earns up to 35%</li>
+    <li><strong>Book</strong> right: 50%. A nearby book, or one of the same type (like two Epistles), earns up to 35%</li>
     <li><strong>Parallel passage</strong> (the same words or moment in another book, like another Gospel): 60%</li>
     <li><strong>Chapter</strong> right: 80%. Close chapters earn partial credit</li>
     <li><strong>Verse</strong> exact: 100%. Close verses earn up to 98%</li>
@@ -470,7 +470,7 @@ function wrongBook(g, a, t, sameT){
     best={acc:10+Math.round(20*prox), tier:prox>0?"near":"miss", how:plural(d,"book")+" off", note:plural(d,"book")+" off"};
   }
   var sa=sectionsOf(a.b,a.c)[0];
-  if(sectionsOf(g.b,g.c).indexOf(sa)>=0 && best.acc<35) best={acc:35, tier:"near", how:"same section: "+SECTIONS[sa], note:"same section"};
+  if(sectionsOf(g.b,g.c).indexOf(sa)>=0 && best.acc<35) best={acc:35, tier:"near", how:"same type: "+SECTIONS[sa], note:"same type"};
   var ps=PAR[a.b+":"+a.c+":"+a.v]||[];
   for(var i=0; g.c!=null && i<ps.length; i++){
     var p=ps[i];
