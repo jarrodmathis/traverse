@@ -555,7 +555,7 @@ function results(){return G.guesses.map(function(g,i){var j=judge(g,G.picks[i]);
 function totalPts(){return results().reduce(function(s,r){return s+r.pts;},0);}
 function saveGame(){
   if(G.mode==="daily") save("traverse:day",{key:DATEKEY,guesses:G.guesses});
-  else { practice[G.day]={guesses:G.guesses}; save("traverse:missed",practice); }
+  else { practice[G.day]={guesses:G.guesses}; save("traverse:missed",practice); if(ME) api("POST","/api/missed",{items:[{day:G.day, guesses:G.guesses}]}).catch(function(){}); }
 }
 function recordFinished(){
   if(G.mode!=="daily") return;
@@ -593,8 +593,45 @@ function whenMe(fn){ if(meLoaded) fn(); else meWaiters.push(fn); }
 function loadMe(){
   api("GET","/api/me").then(function(j){ ME=j.user; }, function(){ ME=null; }).then(function(){
     meLoaded=true; var w=meWaiters; meWaiters=[]; w.forEach(function(f){f();});
-    uploadHistory(); uploadPractice();
+    uploadHistory(); uploadPractice(); syncDown();
   });
+}
+// After logging in, pull down everything this player has played on other browsers or the home screen app.
+// The account wins: today's game shows the score that counted, and played days leave the missed list.
+// Missed days merge the other way too: whichever copy has more guesses is kept, on both sides.
+function fromServerGuess(g){ return Array.isArray(g) ? {b:g[0], c:g[1]==null?null:g[1], v:g[2]==null?null:g[2]} : null; }
+function syncDown(){
+  if(!ME) return;
+  api("GET","/api/sync").then(function(j){
+    var today=false, other=false;
+    (j.results||[]).forEach(function(r){
+      var gs=(r.guesses||[]).map(fromServerGuess), h=history[r.day];
+      if(!h || h.total!==r.total || JSON.stringify(h.guesses)!==JSON.stringify(gs)){
+        history[r.day]={r:r.r, total:r.total, answers:r.answers, guesses:gs, up:true}; other=true;
+      }
+      if(r.day===DAY && gs.length===3){
+        var sv=load("traverse:day");
+        if(!sv || sv.key!==DATEKEY || JSON.stringify(sv.guesses)!==JSON.stringify(gs)){ save("traverse:day",{key:DATEKEY,guesses:gs}); today=true; }
+        if(stats.last!==DAY){ stats.streak = stats.last===DAY-1 ? stats.streak+1 : 1; stats.played++; stats.sum+=r.total; stats.best=Math.max(stats.best,r.total); stats.last=DAY; save("traverse:stats",stats); }
+      }
+    });
+    var srv={};
+    (j.missed||[]).forEach(function(m){ srv[m.day]=(m.guesses||[]).map(fromServerGuess); });
+    Object.keys(srv).forEach(function(d){
+      if(!practice[d] || practice[d].guesses.length<srv[d].length){ practice[d]={guesses:srv[d]}; other=true; }
+    });
+    var up=Object.keys(practice).filter(function(d){ var n=practice[d].guesses.length; return n && (!srv[d] || srv[d].length<n); })
+      .map(function(d){ return {day:+d, guesses:practice[d].guesses}; });
+    if(up.length) api("POST","/api/missed",{items:up}).catch(function(){});
+    if(other){ save("traverse:history",history); save("traverse:missed",practice); }
+    if(today || other) refreshAfterSync(today);
+  }, function(){});
+}
+function refreshAfterSync(today){
+  var h=(location.hash||"").replace(/^#/,""), m;
+  if(h===""){ if(today && G && G.mode==="daily") startGame(dailyGame()); }
+  else if(h==="missed") showMissed();
+  else if((m=h.match(/^missed-(\d+)$/)) && G && G.mode==="missed" && G.day===+m[1] && practice[G.day] && practice[G.day].guesses.length>G.guesses.length) startGame(missedGame(G.day));
 }
 function uploadHistory(){
   if(!ME) return;
@@ -1477,7 +1514,7 @@ function accountOut(b){
       api("POST","/api/auth/google",{credential:resp.credential, local:{history:historyList(), stats:{played:stats.played,sum:stats.sum,best:stats.best}}}).then(function(j){
         ME=j.user;
         Object.keys(history).forEach(function(d){ history[d].up=true; }); save("traverse:history",history);
-        uploadPractice();
+        uploadPractice(); syncDown();
         justSignedIn = j.isNew ? (j.suggestedName||"") : null;
         if(pendingJoin) location.hash="#join-"+pendingJoin; else route();
       }, function(e){ err.textContent=e.message; });

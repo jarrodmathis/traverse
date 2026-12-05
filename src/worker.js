@@ -74,6 +74,8 @@ async function api(request, env, url) {
     await saveResults(db, user.id, [body]);
     return json({ ok: true });
   }
+  if (path === "/api/sync" && method === "GET") return json(await syncData(db, user.id));
+  if (path === "/api/missed" && method === "POST") { await saveMissed(db, user.id, body.items); return json({ ok: true }); }
   if (path === "/api/practice" && method === "GET") return json(await practiceBests(db, user.id));
   if (path === "/api/practice" && method === "POST") { await savePractice(db, user.id, body.items); return json(await practiceBests(db, user.id)); }
   if (path === "/api/stats" && method === "GET") return json(await stats(db, user, dayParam(url.searchParams.get("today"))));
@@ -186,6 +188,7 @@ async function deleteUser(db, uid) {
   stmts.push(
     db.prepare("DELETE FROM group_members WHERE user_id = ?").bind(uid),
     db.prepare("DELETE FROM results WHERE user_id = ?").bind(uid),
+    db.prepare("DELETE FROM missed WHERE user_id = ?").bind(uid),
     db.prepare("DELETE FROM practice WHERE user_id = ?").bind(uid),
     db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(uid),
     db.prepare("DELETE FROM users WHERE id = ?").bind(uid)
@@ -233,6 +236,35 @@ async function saveResults(db, uid, items) {
       g && g.b >= 0 && g.b < 66 ? [g.b | 0, g.c == null ? null : g.c | 0, g.v == null ? null : g.v | 0] : null);
     stmts.push(db.prepare("INSERT OR IGNORE INTO results (user_id, day, r1, r2, r3, total, answers, guesses, played_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(uid, day, r[0], r[1], r[2], r[0] + r[1] + r[2], JSON.stringify(answers), JSON.stringify(guesses), now()));
+  }
+  for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
+}
+
+// Everything a logged-in player has played, so a new browser or the home screen app can pick up where they left off.
+async function syncData(db, uid) {
+  const parse = (t) => { try { const v = JSON.parse(t); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const res = (await db.prepare("SELECT day, r1, r2, r3, total, answers, guesses FROM results WHERE user_id = ? ORDER BY day").bind(uid).all()).results;
+  const mis = (await db.prepare("SELECT day, guesses FROM missed WHERE user_id = ? ORDER BY day").bind(uid).all()).results;
+  return {
+    results: res.map((r) => ({ day: r.day, r: [r.r1, r.r2, r.r3], total: r.total, answers: parse(r.answers), guesses: parse(r.guesses) })),
+    missed: mis.map((m) => ({ day: m.day, guesses: parse(m.guesses) })),
+  };
+}
+
+// Missed days only ever move forward: a save with fewer guesses than the one on file is ignored.
+async function saveMissed(db, uid, items) {
+  const s = serverDay(), stmts = [];
+  for (const it of (Array.isArray(items) ? items : []).slice(0, 400)) {
+    const day = parseInt(it && it.day, 10);
+    if (!Number.isFinite(day) || day < 0 || day > s) continue;
+    const gs = Array.isArray(it.guesses) ? it.guesses.slice(0, 3) : [];
+    if (!gs.length) continue;
+    const guesses = gs.map((g) => g && g.b >= 0 && g.b < 66 ? [g.b | 0, g.c == null ? null : g.c | 0, g.v == null ? null : g.v | 0] : null);
+    stmts.push(db.prepare(
+      "INSERT INTO missed (user_id, day, guesses, updated_at) VALUES (?, ?, ?, ?) " +
+      "ON CONFLICT (user_id, day) DO UPDATE SET guesses = excluded.guesses, updated_at = excluded.updated_at " +
+      "WHERE json_array_length(excluded.guesses) > json_array_length(missed.guesses)"
+    ).bind(uid, day, JSON.stringify(guesses), now()));
   }
   for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
 }
